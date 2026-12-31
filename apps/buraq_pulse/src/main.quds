@@ -1,421 +1,304 @@
-# Buraq Pulse (براق نبض) — Fully Responsive Multi-Activity Productivity Hub
-# 100% Pure Quds • HiDPI Logical dp • SafeArea • Touch ScrollView • Adaptive Mobile BottomNav & Desktop Bar
-# Authentic 40px Tajawal Atlas • Smooth Spring Dark<->Light Morph • Separate Transparent OverlayActivity!
+# Buraq Pulse (براق نبض) — Clean, Expressive, 100% Customizable Multi-Activity App
+# Zero boilerplate • Direct-click widgets • Custom BoxStyle per widget • 46px Tajawal GPU font
+# Inertial ScrollView • Spring Dark ⇄ Light Morph • Separate Transparent OverlayActivity
 
 use buraq as ui
 
 # =========================================================================
-# Shared Reactive Signal Slots (Zero-Latency Synced Across Main & Overlay Activities!)
+# 1. App State (Shared automatically at zero latency across Main & Overlay!)
 # =========================================================================
-const SIG_RTL: int         = 0
-const SIG_DARK: int        = 1
-const SIG_TIMER_RUN: int   = 2
-const SIG_TIMER_SEC: int   = 3
-const SIG_TIMER_ACC: int   = 4
-const SIG_FILTER: int      = 5
-const SIG_GOAL_MIN: int    = 6
-const SIG_SYNC_CNT: int    = 7
-const SIG_T1: int          = 10
-const SIG_T2: int          = 11
-const SIG_T3: int          = 12
-const SIG_T4: int          = 13
-const SIG_T5: int          = 14
-const SIG_SW_SYNC: int     = 15
-const SIG_SW_MOTION: int   = 16
-const SIG_SVC_TICKS: int   = 17
-
-# Interactive Action IDs
-const ACT_LANG: int        = 1
-const ACT_THEME: int       = 2
-const ACT_TAB_HOME: int    = 3
-const ACT_TAB_TASKS: int   = 4
-const ACT_TAB_SYNC: int    = 5
-const ACT_OPEN_OV: int     = 6
-const ACT_CLOSE_OV: int    = 7
-const ACT_TIMER_TOG: int   = 8
-const ACT_TIMER_RST: int   = 9
-const ACT_GOAL_INC: int    = 10
-const ACT_GOAL_DEC: int    = 11
-const ACT_FLT_ALL: int     = 12
-const ACT_FLT_ACT: int     = 13
-const ACT_FLT_DONE: int    = 14
-const ACT_T1: int          = 20
-const ACT_T2: int          = 21
-const ACT_T3: int          = 22
-const ACT_T4: int          = 23
-const ACT_T5: int          = 24
-const ACT_SW_SYNC: int     = 25
-const ACT_SW_MOTION: int   = 26
+static var is_rtl: bool       = true
+static var is_dark: bool      = true
+static var tab: int           = 0
+static var timer_on: bool     = true
+static var timer_sec: int     = 1472
+static var timer_acc: double  = 0.0
+static var goal_min: int      = 90
+static var filter: int        = 0
+static var sync_count: int    = 3
+static var sw_sync: bool      = true
+static var sw_motion: bool    = true
+static var tasks: [bool; 5]   = [true, true, false, true, false]
 
 # =========================================================================
-# Background Focus Timer Service (Ticks Continuously Across All Activities!)
+# 2. Tiny Helpers & Background Focus Timer Service
 # =========================================================================
-focus_timer_service(dt: f32) -> void:
-  ticks = ui.signal_get_int(SIG_SVC_TICKS) + 1
-  ui.signal_set_int(SIG_SVC_TICKS, ticks)
-  if ui.signal_get_int(SIG_TIMER_RUN) == 1:
-    var acc = ui.signal_get_f64(SIG_TIMER_ACC) + (dt to double)
-    if acc >= 1.0:
-      acc = acc - 1.0
-      var secs = ui.signal_get_int(SIG_TIMER_SEC) - 1
-      if secs <= 0:
-        secs = 0
-        ui.signal_set_int(SIG_TIMER_RUN, 0)
-      ui.signal_set_int(SIG_TIMER_SEC, secs)
-    ui.signal_set_f64(SIG_TIMER_ACC, acc)
+t(ar: String, en: String) -> String = if is_rtl: ar else: en
 
-count_done_tasks() -> int:
-  var done = 0
-  for slot in SIG_T1..SIG_T5:
-    if ui.signal_get_int(slot) == 1:
-      done = done + 1
-  return done
+done_count() -> int:
+  var n = 0
+  for i in 0..<5:
+    if tasks[i]: n = n + 1
+  return n
 
-format_mmss(total_sec: int) -> String:
-  mins = total_sec / 60
-  secs = total_sec % 60
-  m_str = if mins < 10: "0{mins}" else: "{mins}"
-  s_str = if secs < 10: "0{secs}" else: "{secs}"
-  return "{m_str}:{s_str}"
+mmss(sec: int) -> String:
+  m = sec / 60
+  s = sec % 60
+  ms = if m < 10: "0{m}" else: "{m}"
+  ss = if s < 10: "0{s}" else: "{s}"
+  return "{ms}:{ss}"
 
-bump_sync() -> void:
-  ui.signal_set_int(SIG_SYNC_CNT, ui.signal_get_int(SIG_SYNC_CNT) + 1)
+task_text(i: int) -> String:
+  if i == 0: return t("خط تجوّل (Tajawal) فائق النعومة", "46px HiDPI Tajawal Typography")
+  if i == 1: return t("انتقال نابضي سلس داكن ⇄ فاتح", "Spring Dark ⇄ Light Morph")
+  if i == 2: return t("تزامن فوري مع النافذة الشفافة", "Live Transparent Activity Sync")
+  if i == 3: return t("تمرير بالقصور الذاتي وارتداد مرن", "Inertial Scroll & Elastic Bounce")
+  return t("تخصيص كامل لكل أداة ولون وحافة", "100% Customizable Widget Styles")
 
-handle_action(act: i32) -> void:
-  a = act to int
-  if a == ACT_LANG:
-    ui.signal_set_int(SIG_RTL, if ui.signal_get_int(SIG_RTL) == 1: 0 else: 1)
-    bump_sync()
-  else if a == ACT_THEME:
-    ui.signal_set_int(SIG_DARK, if ui.signal_get_int(SIG_DARK) == 1: 0 else: 1)
-    bump_sync()
-  else if a == ACT_TAB_HOME:
-    ui.router_set(0)
-  else if a == ACT_TAB_TASKS:
-    ui.router_set(1)
-  else if a == ACT_TAB_SYNC:
-    ui.router_set(2)
-  else if a == ACT_OPEN_OV:
-    ui.open_overlay_activity()
-  else if a == ACT_CLOSE_OV:
-    ui.close_overlay_activity()
-  else if a == ACT_TIMER_TOG:
-    ui.signal_set_int(SIG_TIMER_RUN, if ui.signal_get_int(SIG_TIMER_RUN) == 1: 0 else: 1)
-    bump_sync()
-  else if a == ACT_TIMER_RST:
-    ui.signal_set_int(SIG_TIMER_SEC, 1500)
-    ui.signal_set_int(SIG_TIMER_RUN, 0)
-    ui.signal_set_f64(SIG_TIMER_ACC, 0.0)
-    bump_sync()
-  else if a == ACT_GOAL_INC:
-    var g = ui.signal_get_int(SIG_GOAL_MIN) + 15
-    if g > 180: g = 180
-    ui.signal_set_int(SIG_GOAL_MIN, g)
-    bump_sync()
-  else if a == ACT_GOAL_DEC:
-    var g = ui.signal_get_int(SIG_GOAL_MIN) - 15
-    if g < 15: g = 15
-    ui.signal_set_int(SIG_GOAL_MIN, g)
-    bump_sync()
-  else if a == ACT_FLT_ALL:
-    ui.signal_set_int(SIG_FILTER, 0)
-  else if a == ACT_FLT_ACT:
-    ui.signal_set_int(SIG_FILTER, 1)
-  else if a == ACT_FLT_DONE:
-    ui.signal_set_int(SIG_FILTER, 2)
-  else if a >= ACT_T1 and a <= ACT_T5:
-    slot = SIG_T1 + (a - ACT_T1)
-    ui.signal_set_int(slot, if ui.signal_get_int(slot) == 1: 0 else: 1)
-    bump_sync()
-  else if a == ACT_SW_SYNC:
-    ui.signal_set_int(SIG_SW_SYNC, if ui.signal_get_int(SIG_SW_SYNC) == 1: 0 else: 1)
-    bump_sync()
-  else if a == ACT_SW_MOTION:
-    ui.signal_set_int(SIG_SW_MOTION, if ui.signal_get_int(SIG_SW_MOTION) == 1: 0 else: 1)
-    bump_sync()
-
-task_label(idx: int, rtl: bool, compact: bool) -> String:
-  if compact:
-    if idx == 0: return if rtl: "خط تجوّل (Tajawal) عالي الدقة" else: "HiDPI Tajawal GPU Font"
-    if idx == 1: return if rtl: "انتقال سلس داكن / فاتح" else: "Smooth Dark / Light Morph"
-    if idx == 2: return if rtl: "تزامن فوري مع النافذة الشفافة" else: "Live Transparent Activity Sync"
-    if idx == 3: return if rtl: "تصميم متجاوب لكل الشاشات" else: "Responsive Phone/Tablet/Desktop"
-    return if rtl: "دعم مرآة العربية RTL / LTR" else: "Auto Arabic RTL / English LTR"
-  if idx == 0: return if rtl: "تفعيل خط تجوّل (Tajawal) عالي الدقة في أطلس البطاقة" else: "Enable 40px HiDPI Tajawal font in GPU Glyph Atlas"
-  if idx == 1: return if rtl: "حركة انتقال نابضية سلسة بين الوضع الداكن والفاتح" else: "Smooth spring-morphed Dark / Light transition"
-  if idx == 2: return if rtl: "مزامنة فورية بين الـ Activity الرئيسي والنافذة الشفافة" else: "Real-time sync between Main & Transparent Activity"
-  if idx == 3: return if rtl: "تخطيط متجاوب بالكامل (dp + SafeArea + ScrollView)" else: "Responsive dp layout, SafeArea & Touch ScrollView"
-  return if rtl: "بناء حزمة أندرويد ثنائية المعمارية ومحاذاة 16 KB" else: "Build 16 KB-aligned dual-ABI Android APK"
+tick(dt: f32) -> void:
+  if timer_on:
+    timer_acc = timer_acc + (dt to double)
+    if timer_acc >= 1.0:
+      timer_acc = timer_acc - 1.0
+      if timer_sec > 0: timer_sec = timer_sec - 1
+      else: timer_on = false
 
 # =========================================================================
-# Reusable Cards (Natural Intrinsic Heights — Zero Wasted Empty Space!)
+# 3. Reusable Cards (Every color, gradient, radius & border is customizable!)
 # =========================================================================
-build_focus_card(parent: int, rtl: bool, compact: bool, gold_bg: u32, gold_fg: u32, cyan_bg: u32, cyan_fg: u32, ok_bg: u32, ok_fg: u32, flex_v: double) -> void:
-  t_sec = ui.signal_get_int(SIG_TIMER_SEC)
-  t_run = ui.signal_get_int(SIG_TIMER_RUN) == 1
-  goal_m = ui.signal_get_int(SIG_GOAL_MIN)
-
-  c = ui.card(parent, padding: if compact: 14.0 else: 20.0, gap: if compact: 9.0 else: 12.0, radius: 18.0, flex: flex_v)
-  fh = ui.row(c, gap: 8.0)
-  ui.text(fh, if rtl: "★ جلسة التركيز" else: "★ Focus Session", font_size: if compact: 17.5 else: 19.0)
-  ui.spacer(fh, size: 4.0, flex: 1.0)
-  ui.badge(fh, if t_run: (if rtl: "يعمل الآن" else: "Running") else: (if rtl: "متوقف" else: "Paused"), if t_run: ok_bg else: gold_bg, if t_run: ok_fg else: gold_fg)
-  ui.divider(c)
-
-  tr = ui.row(c, gap: 10.0)
-  ui.text(tr, format_mmss(t_sec), font_size: if compact: 34.0 else: 40.0)
-  ui.spacer(tr, size: 4.0, flex: 1.0)
-  ui.badge(tr, if rtl: "الهدف: {goal_m} د" else: "Goal: {goal_m}m", cyan_bg, cyan_fg)
-
-  elapsed_ratio = ((1500 - t_sec) to double) / 1500.0
-  ui.progress_bar(c, 0.18 + elapsed_ratio * 0.82, slot: 1)
-
-  if compact:
-    r1 = ui.row(c, gap: 8.0)
-    ui.button(r1, if rtl: (if t_run: "إيقاف مؤقت" else: "ابدأ التركيز") else: (if t_run: "Pause" else: "Start"), ACT_TIMER_TOG, variant: ui.BTN_PRIMARY, flex: 1.2)
-    ui.button(r1, if rtl: "إعادة ضبط" else: "Reset", ACT_TIMER_RST, variant: ui.BTN_SECONDARY, flex: 1.0)
-    r2 = ui.row(c, gap: 8.0)
-    ui.button(r2, if rtl: "زيادة +15 د" else: "Goal +15m", ACT_GOAL_INC, variant: ui.BTN_SECONDARY, flex: 1.0)
-    ui.button(r2, if rtl: "خفض -15 د" else: "Goal -15m", ACT_GOAL_DEC, variant: ui.BTN_SECONDARY, flex: 1.0)
-  else:
-    r1 = ui.row(c, gap: 10.0)
-    ui.button(r1, if rtl: (if t_run: "إيقاف مؤقت" else: "ابدأ التركيز") else: (if t_run: "Pause" else: "Start Focus"), ACT_TIMER_TOG, variant: ui.BTN_PRIMARY, flex: 1.2)
-    ui.button(r1, if rtl: "إعادة ضبط" else: "Reset", ACT_TIMER_RST, variant: ui.BTN_SECONDARY, flex: 0.9)
-    ui.button(r1, "+15m", ACT_GOAL_INC, variant: ui.BTN_SECONDARY)
-    ui.button(r1, "-15m", ACT_GOAL_DEC, variant: ui.BTN_SECONDARY)
-
-  ui.text(c, if rtl: "يعمل كخدمة خلفية متواصلة متزامنة مع النافذة الشفافة." else: "Runs as a live Background Service synced with the Transparent Activity.", font_size: 12.5, muted: true)
-
-build_tasks_preview_card(parent: int, rtl: bool, compact: bool, ok_bg: u32, ok_fg: u32, flex_v: double) -> void:
-  done = count_done_tasks()
-  c = ui.card(parent, padding: if compact: 14.0 else: 20.0, gap: if compact: 9.0 else: 11.0, radius: 18.0, flex: flex_v)
-  sh = ui.row(c, gap: 8.0)
-  ui.text(sh, if rtl: "● المهام المتزامنة" else: "● Live Synced Tasks", font_size: if compact: 18.0 else: 19.0)
-  ui.spacer(sh, size: 4.0, flex: 1.0)
-  ui.badge(sh, "{done * 20}%", ok_bg, ok_fg)
-  ui.divider(c)
-
-  ui.progress_bar(c, (done to double) / 5.0, color: ui.rgb(46, 204, 113), slot: 2)
-  ui.checkbox_row(c, task_label(0, rtl, compact), ACT_T1, ui.signal_get_int(SIG_T1) == 1)
-  ui.checkbox_row(c, task_label(1, rtl, compact), ACT_T2, ui.signal_get_int(SIG_T2) == 1)
-  ui.checkbox_row(c, task_label(2, rtl, compact), ACT_T3, ui.signal_get_int(SIG_T3) == 1)
-
-  br = ui.row(c, gap: 8.0)
-  ui.button(br, if rtl: "✦ فتح النافذة الشفافة" else: "✦ Transparent Activity", ACT_OPEN_OV, variant: ui.BTN_ACCENT, flex: 1.3)
-  ui.button(br, if rtl: "المهام" else: "All", ACT_TAB_TASKS, variant: ui.BTN_SECONDARY, flex: 0.7)
-
-# =========================================================================
-# Separate Transparent Activity UI (SURFACE_OVERLAY — Responsive Partial Sheet!)
-# =========================================================================
-build_transparent_overlay(w: i32, h: i32, rtl: bool, dark: bool) -> i32:
+focus_card(flex_v: double) -> void:
   compact = ui.is_compact()
-  t_sec = ui.signal_get_int(SIG_TIMER_SEC)
-  t_run = ui.signal_get_int(SIG_TIMER_RUN) == 1
-  done = count_done_tasks()
-  syncs = ui.signal_get_int(SIG_SYNC_CNT)
-  goal_m = ui.signal_get_int(SIG_GOAL_MIN)
   mt = ui.theme_t()
+  ok_fg = ui.color_lerp(ui.rgb(14, 124, 78), ui.rgb(52, 211, 153), mt)
+  warn_fg = ui.color_lerp(ui.rgb(168, 104, 8), ui.rgb(245, 194, 66), mt)
+  hero_style = ui.style(
+    bg: ui.color_lerp(ui.rgb(255, 255, 255), ui.rgb(22, 33, 56), mt),
+    bg2: ui.color_lerp(ui.rgb(240, 246, 255), ui.rgb(15, 24, 42), mt),
+    border_color: ui.color_lerp(ui.rgba(22, 118, 224, 72), ui.rgba(56, 189, 248, 86), mt),
+    border_width: 1.3,
+    radius: 22.0,
+    shadow_blur: 16.0
+  )
+  start_style = ui.style(
+    bg: if timer_on: ui.rgb(234, 152, 24) else: ui.rgb(16, 185, 129),
+    bg2: if timer_on: ui.rgb(202, 118, 12) else: ui.rgb(5, 150, 105),
+    radius: 14.0
+  )
 
-  gold_bg = ui.color_lerp(ui.rgba(204, 142, 20, 30), ui.rgba(235, 177, 46, 40), mt)
-  gold_fg = ui.color_lerp(ui.rgb(154, 102, 8), ui.rgb(248, 204, 92), mt)
-  cyan_bg = ui.color_lerp(ui.rgba(14, 138, 168, 28), ui.rgba(34, 184, 207, 40), mt)
-  cyan_fg = ui.color_lerp(ui.rgb(10, 114, 142), ui.rgb(86, 218, 238), mt)
-  ok_bg   = ui.color_lerp(ui.rgba(28, 152, 82, 26), ui.rgba(46, 204, 113, 40), mt)
-  ok_fg   = ui.color_lerp(ui.rgb(22, 126, 68), ui.rgb(92, 232, 148), mt)
+  ui.begin_card(padding: if compact: 15.0 else: 20.0, gap: 10.0, flex: flex_v, box: hero_style)
+  ui.begin_row(gap: 8.0)
+  ui.label(t("★ جلسة التركيز", "★ Focus Session"), size: if compact: 18.0 else: 20.0)
+  ui.expand()
+  ui.pill(if timer_on: t("يعمل الآن", "Running") else: t("متوقف", "Paused"),
+          bg: if timer_on: ui.rgba(16, 185, 129, 34) else: ui.rgba(235, 177, 46, 34),
+          fg: if timer_on: ok_fg else: warn_fg)
+  ui.end()
+  ui.line()
 
-  ui.begin_tree(rtl: rtl, dark: dark, transparent_bg: true)
+  ui.begin_row(gap: 10.0)
+  ui.label(mmss(timer_sec), size: if compact: 36.0 else: 42.0)
+  ui.expand()
+  ui.pill(t("الهدف: {goal_min} د", "Goal: {goal_min}m"))
+  ui.end()
 
-  max_w = if compact: (ui.viewport_w() - 20.0) else: 600.0
-  sheet = ui.overlay_sheet(-1, max_w: max_w, padding: if compact: 18.0 else: 22.0, gap: 11.0, radius: 22.0, dismiss_action: ACT_CLOSE_OV)
+  ui.progress(0.18 + (((1500 - timer_sec) to double) / 1500.0) * 0.82,
+              color: ui.rgb(56, 189, 248), color2: ui.rgb(16, 185, 129), height: 10.0, slot: 1)
 
-  # Sheet Title Row
-  top = ui.row(sheet, gap: 8.0)
-  ui.text(top, if rtl: "⚡ النافذة الشفافة" else: "⚡ Transparent Activity", font_size: if compact: 18.0 else: 20.0)
-  ui.spacer(top, size: 4.0, flex: 1.0)
-  ui.badge(top, if rtl: "متزامن • {syncs}" else: "Synced • {syncs}", ok_bg, ok_fg)
+  ui.begin_row(gap: 8.0)
+  if ui.btn(if timer_on: t("إيقاف مؤقت", "Pause") else: t("ابدأ التركيز", "Start"), flex: 1.2, box: start_style):
+    timer_on = not timer_on
+    sync_count = sync_count + 1
+  if ui.btn(t("إعادة", "Reset"), variant: ui.BTN_SECONDARY, flex: 0.9):
+    timer_sec = 1500
+    timer_on = false
+    sync_count = sync_count + 1
+  if ui.btn("+15", variant: ui.BTN_SECONDARY):
+    if goal_min < 180: goal_min = goal_min + 15
+    sync_count = sync_count + 1
+  ui.end()
 
-  ui.text(sheet, if rtl: "Activity منفصل شفاف فوق التطبيق — كل تعديل يتزامن فوراً!" else: "Separate Translucent Activity — every change syncs live!", font_size: 13.0, muted: true)
-  ui.divider(sheet)
+  ui.label(t("كل الألوان والانحناءات قابلة للتخصيص بالكامل عبر ui.style.",
+             "Every gradient, border & radius is customizable via ui.style."), size: 12.5, muted: true)
+  ui.end()
 
-  # Wrapped Status Badges + Timer Toggle (Never overflows on narrow phones!)
-  w_info = ui.wrap(sheet, gap: 8.0, run_gap: 6.0)
-  ui.badge(w_info, "● {format_mmss(t_sec)}", gold_bg, gold_fg)
-  ui.badge(w_info, if rtl: "المهام: {done}/5" else: "Tasks: {done}/5", cyan_bg, cyan_fg)
-  ui.badge(w_info, if rtl: "الهدف: {goal_m} د" else: "Goal: {goal_m}m", gold_bg, gold_fg)
-
-  ui.checkbox_row(sheet, task_label(0, rtl, compact), ACT_T1, ui.signal_get_int(SIG_T1) == 1)
-  ui.checkbox_row(sheet, task_label(2, rtl, compact), ACT_T3, ui.signal_get_int(SIG_T3) == 1)
-  ui.divider(sheet)
-
-  if compact:
-    r1 = ui.row(sheet, gap: 8.0)
-    ui.button(r1, if rtl: (if t_run: "إيقاف المؤقت" else: "تشغيل المؤقت") else: (if t_run: "Pause" else: "Start"), ACT_TIMER_TOG, variant: ui.BTN_ACCENT, flex: 1.0)
-    ui.button(r1, if rtl: (if dark: "☀ فاتح" else: "☾ داكن") else: (if dark: "☀ Light" else: "☾ Dark"), ACT_THEME, variant: ui.BTN_SECONDARY, flex: 1.0)
-    ui.button(r1, if rtl: "EN" else: "ع", ACT_LANG, variant: ui.BTN_SECONDARY)
-    ui.button(sheet, if rtl: "✕ إغلاق النافذة الشفافة" else: "✕ Close Transparent Activity", ACT_CLOSE_OV, variant: ui.BTN_PRIMARY)
-  else:
-    r1 = ui.row(sheet, gap: 10.0)
-    ui.button(r1, if rtl: (if t_run: "إيقاف المؤقت" else: "تشغيل المؤقت") else: (if t_run: "Pause Timer" else: "Start Timer"), ACT_TIMER_TOG, variant: ui.BTN_ACCENT)
-    ui.button(r1, if rtl: (if dark: "☀ انتقال للفاتح" else: "☾ انتقال للداكن") else: (if dark: "☀ Morph Light" else: "☾ Morph Dark"), ACT_THEME, variant: ui.BTN_SECONDARY, flex: 1.0)
-    ui.button(r1, if rtl: "English" else: "العربية", ACT_LANG, variant: ui.BTN_SECONDARY)
-    ui.button(r1, if rtl: "✕ إغلاق" else: "✕ Close", ACT_CLOSE_OV, variant: ui.BTN_PRIMARY)
-
-  return sheet to i32
-
-# =========================================================================
-# Primary Activity UI (SURFACE_MAIN — Responsive Phone, Tablet & Desktop!)
-# =========================================================================
-build_main_activity(w: i32, h: i32, rtl: bool, dark: bool) -> i32:
+tasks_card(flex_v: double) -> void:
   compact = ui.is_compact()
-  expanded = ui.is_expanded()
-  tab = ui.router_current()
-  done = count_done_tasks()
-  syncs = ui.signal_get_int(SIG_SYNC_CNT)
-  flt = ui.signal_get_int(SIG_FILTER)
-  ticks = ui.signal_get_int(SIG_SVC_TICKS)
-  mt = ui.theme_t()
+  done = done_count()
+  ui.begin_card(padding: if compact: 15.0 else: 20.0, gap: 10.0, radius: 22.0, flex: flex_v)
+  ui.begin_row(gap: 8.0)
+  ui.label(t("● المهام المتزامنة", "● Live Synced Tasks"), size: if compact: 18.0 else: 20.0)
+  ui.expand()
+  ui.pill("{done * 20}%", bg: ui.rgba(46, 204, 113, 32), fg: ui.color_lerp(ui.rgb(14, 124, 78), ui.rgb(52, 211, 153), ui.theme_t()))
+  ui.end()
+  ui.line()
 
-  gold_bg = ui.color_lerp(ui.rgba(204, 142, 20, 30), ui.rgba(235, 177, 46, 38), mt)
-  gold_fg = ui.color_lerp(ui.rgb(154, 102, 8), ui.rgb(248, 204, 92), mt)
-  cyan_bg = ui.color_lerp(ui.rgba(14, 138, 168, 28), ui.rgba(34, 184, 207, 38), mt)
-  cyan_fg = ui.color_lerp(ui.rgb(10, 114, 142), ui.rgb(86, 218, 238), mt)
-  ok_bg   = ui.color_lerp(ui.rgba(28, 152, 82, 26), ui.rgba(46, 204, 113, 38), mt)
-  ok_fg   = ui.color_lerp(ui.rgb(22, 126, 68), ui.rgb(92, 232, 148), mt)
+  ui.progress((done to double) / 5.0, color: ui.rgb(46, 204, 113), color2: ui.rgb(34, 184, 207), slot: 2)
+  for i in 0..<3:
+    if ui.check_tile(task_text(i), tasks[i]):
+      tasks[i] = not tasks[i]
+      sync_count = sync_count + 1
 
-  ui.begin_tree(rtl: rtl, dark: dark, transparent_bg: false)
+  ui.begin_row(gap: 8.0)
+  if ui.btn(t("✦ فتح النافذة الشفافة", "✦ Transparent Activity"), variant: ui.BTN_ACCENT, flex: 1.3):
+    ui.open_overlay()
+  if ui.btn(t("الكل", "All"), variant: ui.BTN_SECONDARY, flex: 0.7):
+    tab = 1
+  ui.end()
+  ui.end()
 
-  root = ui.safe_col(-1, padding: if compact: 12.0 else: 18.0, gap: if compact: 10.0 else: 14.0)
+# =========================================================================
+# 4. Separate Transparent Activity UI (SURFACE_OVERLAY)
+# =========================================================================
+build_overlay() -> void:
+  compact = ui.is_compact()
+  max_w = if compact: (ui.viewport_w() - 20.0) else: 580.0
+  glass = ui.style(border_color: ui.rgba(56, 189, 248, 128), border_width: 1.6, radius: 26.0, shadow_blur: 28.0)
 
-  # =========================================================================
-  # Adaptive Top Bar (Compact AppBar on Phone vs Full NavBar on Tablet/Desktop)
-  # =========================================================================
-  hdr = ui.card(root, padding: if compact: 12.0 else: 14.0, gap: 10.0, radius: 16.0)
-  hdr_top = ui.row(hdr, gap: 8.0)
-  ui.text(hdr_top, if rtl: "⚡ براق نبض" else: "⚡ Buraq Pulse", font_size: if compact: 20.0 else: 22.0)
+  if ui.begin_sheet(rtl: is_rtl, dark: is_dark, max_w: max_w, padding: 18.0, gap: 11.0, box: glass):
+    ui.close_overlay()
+
+  ui.begin_row(gap: 8.0)
+  ui.label(t("⚡ النافذة الشفافة", "⚡ Transparent Activity"), size: 19.0)
+  ui.expand()
+  ui.pill(t("متزامن • {sync_count}", "Synced • {sync_count}"), bg: ui.rgba(46, 204, 113, 36), fg: ui.rgb(52, 211, 153))
+  ui.end()
+  ui.label(t("Activity شفاف منفصل — يتزامن فورياً مع الشاشة الرئيسية!",
+             "Separate translucent Activity — instant live state sync!"), size: 13.0, muted: true)
+  ui.line()
+
+  ui.begin_wrap(gap: 8.0, run_gap: 6.0)
+  ui.pill("● {mmss(timer_sec)}", bg: ui.rgba(235, 177, 46, 36), fg: ui.rgb(248, 204, 92))
+  ui.pill(t("المهام: {done_count()}/5", "Tasks: {done_count()}/5"))
+  ui.pill(t("الهدف: {goal_min} د", "Goal: {goal_min}m"))
+  ui.end()
+
+  if ui.check_tile(task_text(0), tasks[0]):
+    tasks[0] = not tasks[0]
+    sync_count = sync_count + 1
+  if ui.check_tile(task_text(2), tasks[2]):
+    tasks[2] = not tasks[2]
+    sync_count = sync_count + 1
+  ui.line()
+
+  ui.begin_row(gap: 8.0)
+  if ui.btn(if timer_on: t("إيقاف المؤقت", "Pause") else: t("تشغيل المؤقت", "Start"), variant: ui.BTN_ACCENT, flex: 1.0):
+    timer_on = not timer_on
+    sync_count = sync_count + 1
+  if ui.btn(if is_dark: t("☀ فاتح", "☀ Light") else: t("☾ داكن", "☾ Dark"), variant: ui.BTN_SECONDARY, flex: 1.0):
+    is_dark = not is_dark
+    sync_count = sync_count + 1
+  if ui.btn(t("EN", "عربي"), variant: ui.BTN_SECONDARY):
+    is_rtl = not is_rtl
+    sync_count = sync_count + 1
+  ui.end()
+
+  if ui.btn(t("✕ إغلاق النافذة الشفافة", "✕ Close Overlay"), variant: ui.BTN_PRIMARY):
+    ui.close_overlay()
+  ui.end()
+
+# =========================================================================
+# 5. Primary Responsive Screen (Phone, Tablet & Desktop)
+# =========================================================================
+build() -> void:
+  if ui.is_overlay():
+    build_overlay()
+    return
+
+  compact = ui.is_compact()
+  ui.begin_screen(rtl: is_rtl, dark: is_dark, padding: if compact: 12.0 else: 18.0, gap: if compact: 10.0 else: 14.0)
+
+  # Top AppBar
+  ui.begin_card(padding: if compact: 12.0 else: 14.0, gap: 10.0, radius: 18.0)
+  ui.begin_row(gap: 8.0)
+  ui.label(t("⚡ براق نبض", "⚡ Buraq Pulse"), size: if compact: 20.0 else: 22.0)
   if not compact:
-    ui.badge(hdr_top, "Tajawal", gold_bg, gold_fg)
-    ui.badge(hdr_top, ui.backend_name(), cyan_bg, cyan_fg)
-  ui.spacer(hdr_top, size: 4.0, flex: 1.0)
-  ui.button(hdr_top, if rtl: (if dark: "☀ فاتح" else: "☾ داكن") else: (if dark: "☀ Light" else: "☾ Dark"), ACT_THEME, variant: ui.BTN_SECONDARY)
-  ui.button(hdr_top, if rtl: (if compact: "EN" else: "English") else: (if compact: "عربي" else: "العربية"), ACT_LANG, variant: ui.BTN_ACCENT)
+    ui.pill("Tajawal 46px", bg: ui.rgba(235, 177, 46, 34), fg: ui.rgb(248, 204, 92))
+  ui.expand()
+  if ui.btn(if is_dark: t("☀ فاتح", "☀ Light") else: t("☾ داكن", "☾ Dark"), variant: ui.BTN_SECONDARY):
+    is_dark = not is_dark
+    sync_count = sync_count + 1
+  if ui.btn(if compact: t("EN", "عربي") else: t("English", "العربية"), variant: ui.BTN_ACCENT):
+    is_rtl = not is_rtl
+    sync_count = sync_count + 1
+  ui.end()
 
   if not compact:
-    nav = ui.row(hdr, gap: 8.0)
-    ui.chip(nav, if rtl: "الرئيسية" else: "Dashboard", ACT_TAB_HOME, tab == 0)
-    ui.chip(nav, if rtl: "المهام ({done}/5)" else: "Tasks ({done}/5)", ACT_TAB_TASKS, tab == 1)
-    ui.chip(nav, if rtl: "المزامنة والنظام" else: "Sync & System", ACT_TAB_SYNC, tab == 2)
-    ui.spacer(nav, size: 4.0, flex: 1.0)
-    ui.button(nav, if rtl: "✦ فتح النافذة الشفافة" else: "✦ Transparent Activity", ACT_OPEN_OV, variant: ui.BTN_PRIMARY)
+    ui.begin_row(gap: 8.0)
+    if ui.filter_chip(t("الرئيسية", "Dashboard"), tab == 0): tab = 0
+    if ui.filter_chip(t("المهام ({done_count()}/5)", "Tasks ({done_count()}/5)"), tab == 1): tab = 1
+    if ui.filter_chip(t("التخصيص والمظهر", "Theme & Style"), tab == 2): tab = 2
+    ui.expand()
+    if ui.btn(t("✦ النافذة الشفافة", "✦ Transparent Activity"), variant: ui.BTN_PRIMARY):
+      ui.open_overlay()
+    ui.end()
+  ui.end()
 
-  # =========================================================================
-  # Touch/Wheel Scrollable Content Viewport (Zero Empty Voids, Zero Clipping!)
-  # =========================================================================
-  scroll = ui.scroll_col(root, padding: 2.0, gap: 14.0, flex: 1.0, slot: tab)
-
+  # Inertial + Elastic Scrollable Content
+  ui.begin_scroll(padding: 2.0, gap: 14.0, flex: 1.0, slot: tab)
   if tab == 0:
-    if expanded:
-      grid = ui.row(scroll, gap: 16.0)
-      build_focus_card(grid, rtl, false, gold_bg, gold_fg, cyan_bg, cyan_fg, ok_bg, ok_fg, 1.1)
-      build_tasks_preview_card(grid, rtl, false, ok_bg, ok_fg, 1.0)
+    if ui.is_expanded():
+      ui.begin_row(gap: 16.0)
+      focus_card(1.1)
+      tasks_card(1.0)
+      ui.end()
     else:
-      build_focus_card(scroll, rtl, compact, gold_bg, gold_fg, cyan_bg, cyan_fg, ok_bg, ok_fg, 0.0)
-      build_tasks_preview_card(scroll, rtl, compact, ok_bg, ok_fg, 0.0)
-
+      focus_card(0.0)
+      tasks_card(0.0)
   else if tab == 1:
-    c_tasks = ui.card(scroll, padding: if compact: 16.0 else: 20.0, gap: 12.0, radius: 18.0)
-    ui.text(c_tasks, if rtl: "✓ قائمة المهام المتزامنة ({done}/5)" else: "✓ Synced Tasks ({done}/5)", font_size: 19.0)
-    fw = ui.wrap(c_tasks, gap: 8.0, run_gap: 8.0)
-    ui.chip(fw, if rtl: "الكل" else: "All", ACT_FLT_ALL, flt == 0)
-    ui.chip(fw, if rtl: "النشطة" else: "Active", ACT_FLT_ACT, flt == 1)
-    ui.chip(fw, if rtl: "المكتملة" else: "Done", ACT_FLT_DONE, flt == 2)
-    ui.progress_bar(c_tasks, (done to double) / 5.0, color: ui.rgb(34, 184, 207), slot: 3)
-    ui.divider(c_tasks)
-
+    ui.begin_card(padding: 18.0, gap: 11.0, radius: 22.0)
+    ui.label(t("✓ قائمة المهام ({done_count()}/5)", "✓ Synced Tasks ({done_count()}/5)"), size: 19.0)
+    ui.begin_wrap(gap: 8.0, run_gap: 8.0)
+    if ui.filter_chip(t("الكل", "All"), filter == 0): filter = 0
+    if ui.filter_chip(t("النشطة", "Active"), filter == 1): filter = 1
+    if ui.filter_chip(t("المكتملة", "Done"), filter == 2): filter = 2
+    ui.end()
+    ui.progress((done_count() to double) / 5.0, color: ui.rgb(34, 184, 207), color2: ui.rgb(46, 204, 113), slot: 3)
+    ui.line()
     for i in 0..<5:
-      is_done = ui.signal_get_int(SIG_T1 + i) == 1
-      show = (flt == 0) or (flt == 1 and not is_done) or (flt == 2 and is_done)
-      if show:
-        ui.checkbox_row(c_tasks, task_label(i, rtl, compact), ACT_T1 + i, is_done)
-
-    ui.button(c_tasks, if rtl: "✦ اختبار التزامن في النافذة الشفافة" else: "✦ Test Sync in Transparent Overlay", ACT_OPEN_OV, variant: ui.BTN_ACCENT)
-
+      if filter == 0 or (filter == 1 and not tasks[i]) or (filter == 2 and tasks[i]):
+        if ui.check_tile(task_text(i), tasks[i]):
+          tasks[i] = not tasks[i]
+          sync_count = sync_count + 1
+    if ui.btn(t("✦ تجربة التزامن في النافذة الشفافة", "✦ Test Live Overlay Sync"), variant: ui.BTN_ACCENT):
+      ui.open_overlay()
+    ui.end()
   else:
-    c_set = ui.card(scroll, padding: if compact: 16.0 else: 20.0, gap: 12.0, radius: 18.0)
-    ui.text(c_set, if rtl: "★ المظهر وتكامل النوافذ" else: "★ Theme Morph & Multi-Activity", font_size: 19.0)
-    bw = ui.wrap(c_set, gap: 8.0, run_gap: 6.0)
-    ui.badge(bw, "Tajawal 40px", gold_bg, gold_fg)
-    ui.badge(bw, "{w}x{h} dp", cyan_bg, cyan_fg)
-    ui.badge(bw, if rtl: "التزامن: {syncs}" else: "Syncs: {syncs}", ok_bg, ok_fg)
-    ui.divider(c_set)
+    ui.begin_card(padding: 18.0, gap: 12.0, radius: 22.0)
+    ui.label(t("★ التخصيص والمظهر المتدرج", "★ Theme Morph & Customization"), size: 19.0)
+    ui.begin_wrap(gap: 8.0, run_gap: 6.0)
+    ui.pill("Tajawal 46px", bg: ui.rgba(235, 177, 46, 34), fg: ui.rgb(248, 204, 92))
+    ui.pill(t("التزامن: {sync_count}", "Syncs: {sync_count}"), bg: ui.rgba(46, 204, 113, 34), fg: ui.rgb(52, 211, 153))
+    ui.end()
+    ui.line()
+    if ui.switch_tile(t("تزامن فوري بين الـ Activities", "Live Multi-Activity Sync"), sw_sync): sw_sync = not sw_sync
+    if ui.switch_tile(t("انتقال نابضي داكن ⇄ فاتح", "Spring Dark ⇄ Light Morph"), sw_motion): sw_motion = not sw_motion
+    ui.progress(ui.theme_t(), color: ui.rgb(245, 158, 11), color2: ui.rgb(56, 189, 248), slot: 4)
+    if ui.btn(t("☀ / ☾ قلب المظهر بحركة ناعمة", "☀ / ☾ Smooth Theme Morph"), variant: ui.BTN_PRIMARY):
+      is_dark = not is_dark
+      sync_count = sync_count + 1
+    ui.end()
+  ui.end()
 
-    ui.toggle_switch(c_set, if rtl: "تزامن فوري بين الـ Activities" else: "Real-Time Multi-Activity Sync", ACT_SW_SYNC, ui.signal_get_int(SIG_SW_SYNC) == 1)
-    ui.toggle_switch(c_set, if rtl: "انتقال نابضي داكن / فاتح" else: "Spring Dark / Light Morph", ACT_SW_MOTION, ui.signal_get_int(SIG_SW_MOTION) == 1)
-
-    ui.divider(c_set)
-    m_pct = (mt * 100.0 + 0.5) to int
-    ui.text(c_set, if rtl: "تقدم الانتقال اللوني الحي: {m_pct}%" else: "Theme Morph Spring: {m_pct}%", font_size: 14.0, muted: true)
-    ui.progress_bar(c_set, mt, color: ui.rgb(235, 177, 46), slot: 4)
-
-    sr = ui.row(c_set, gap: 8.0)
-    ui.button(sr, if rtl: "☀ / ☾ قلب المظهر" else: "☀ / ☾ Morph Theme", ACT_THEME, variant: ui.BTN_PRIMARY, flex: 1.0)
-    ui.button(sr, if rtl: "✦ النافذة الشفافة" else: "✦ Overlay", ACT_OPEN_OV, variant: ui.BTN_ACCENT, flex: 1.0)
-
-  # =========================================================================
-  # Adaptive Footer: Mobile BottomNav Bar (Compact) vs Status Strip (Desktop)
-  # =========================================================================
+  # Adaptive Mobile BottomNav vs Desktop Status Bar
   if compact:
-    bnav = ui.card(root, padding: 6.0, gap: 0.0, radius: 18.0)
-    brow = ui.row(bnav, gap: 4.0)
-    ui.nav_item(brow, "★", if rtl: "الرئيسية" else: "Home", ACT_TAB_HOME, tab == 0)
-    ui.nav_item(brow, "✓", if rtl: "المهام" else: "Tasks", ACT_TAB_TASKS, tab == 1)
-    ui.nav_item(brow, "✦", if rtl: "الشفافة" else: "Overlay", ACT_OPEN_OV, ui.overlay_is_open())
-    ui.nav_item(brow, "●", if rtl: "النظام" else: "System", ACT_TAB_SYNC, tab == 2)
+    ui.begin_card(padding: 6.0, gap: 0.0, radius: 20.0)
+    ui.begin_row(gap: 4.0)
+    if ui.nav_tab("★", t("الرئيسية", "Home"), tab == 0): tab = 0
+    if ui.nav_tab("✓", t("المهام", "Tasks"), tab == 1): tab = 1
+    if ui.nav_tab("✦", t("الشفافة", "Overlay"), ui.overlay_is_open()): ui.open_overlay()
+    if ui.nav_tab("●", t("المظهر", "Style"), tab == 2): tab = 2
+    ui.end()
+    ui.end()
   else:
-    foot = ui.row(root, gap: 10.0)
-    st = if rtl: "الأسطح: {ui.surface_count()} • التزامن: {syncs} • {w}x{h} dp • Tajawal • النبضات: {ticks}" else: "Surfaces: {ui.surface_count()} • Syncs: {syncs} • {w}x{h} dp • Tajawal • Ticks: {ticks}"
-    ui.text(foot, st, font_size: 13.0, muted: true)
-    ui.spacer(foot, size: 4.0, flex: 1.0)
-    ui.text(foot, "buraq_pulse • 100% Pure Quds", font_size: 13.0, muted: true)
+    ui.begin_row(gap: 10.0)
+    ui.label(t("الأسطح: {ui.surface_count()} • التزامن: {sync_count} • خط تجوّل 46px • تمرير سلس",
+               "Surfaces: {ui.surface_count()} • Syncs: {sync_count} • 46px Tajawal • Inertial Scroll"), size: 13.0, muted: true)
+    ui.expand()
+    ui.label("Buraq v0.4 • 100% Pure Quds", size: 13.0, muted: true)
+    ui.end()
+  ui.end()
 
-  return root to i32
-
-build_ui(w: i32, h: i32) -> i32:
-  rtl = ui.signal_get_int(SIG_RTL) == 1
-  dark = ui.signal_get_int(SIG_DARK) == 1
-  if ui.surface_id() == ui.SURFACE_OVERLAY:
-    return build_transparent_overlay(w, h, rtl, dark)
-  return build_main_activity(w, h, rtl, dark)
-
+# =========================================================================
+# 6. Entry Point (Just 6 lines!)
+# =========================================================================
 @export("buraq_entry")
 public buraq_entry() -> void:
-  ui.set_overlay_activity_class("org.quds.buraq.pulse.OverlayActivity")
-  ui.signal_set_int(SIG_RTL, ui.env_int("BURAQ_RTL", 1))
-  ui.signal_set_int(SIG_DARK, ui.env_int("BURAQ_DARK", 1))
-  ui.signal_set_int(SIG_TIMER_RUN, 1)
-  ui.signal_set_int(SIG_TIMER_SEC, 1472)
-  ui.signal_set_f64(SIG_TIMER_ACC, 0.0)
-  ui.signal_set_int(SIG_FILTER, 0)
-  ui.signal_set_int(SIG_GOAL_MIN, 90)
-  ui.signal_set_int(SIG_SYNC_CNT, 3)
-  ui.signal_set_int(SIG_T1, 1)
-  ui.signal_set_int(SIG_T2, 1)
-  ui.signal_set_int(SIG_T3, 0)
-  ui.signal_set_int(SIG_T4, 1)
-  ui.signal_set_int(SIG_T5, 0)
-  ui.signal_set_int(SIG_SW_SYNC, 1)
-  ui.signal_set_int(SIG_SW_MOTION, 1)
-  ui.signal_set_int(SIG_SVC_TICKS, 0)
-  ui.router_set(ui.env_int("BURAQ_PAGE", 0))
-
+  ui.set_overlay_activity("org.quds.buraq.pulse.OverlayActivity")
+  is_rtl = ui.env_int("BURAQ_RTL", 1) == 1
+  is_dark = ui.env_int("BURAQ_DARK", 1) == 1
+  tab = ui.env_int("BURAQ_PAGE", 0)
   unsafe:
-    ui.service_register(fn_ptr(focus_timer_service))
-    ui.run(
-      title: "Buraq Pulse • براق نبض",
-      width: 1080,
-      height: 700,
-      on_build: fn_ptr(build_ui),
-      on_action: fn_ptr(handle_action)
-    )
+    ui.app_run("Buraq Pulse • براق نبض", on_build: fn_ptr(build), on_tick: fn_ptr(tick))
 
 main():
   buraq_entry()
