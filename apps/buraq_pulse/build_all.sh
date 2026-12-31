@@ -34,8 +34,7 @@ javac --release 8 -cp "$ANDROID_JAR" -d build_apk/classes \
   platforms/android/java/org/quds/buraq/pulse/OverlayActivity.java
 
 "$BUILD_TOOLS/d8" --min-api 24 --lib "$ANDROID_JAR" --output build_apk/dex \
-  build_apk/classes/org/quds/buraq/pulse/MainActivity.class \
-  build_apk/classes/org/quds/buraq/pulse/OverlayActivity.class
+  build_apk/classes/org/quds/buraq/pulse/*.class
 
 "$BUILD_TOOLS/aapt2" compile --dir platforms/android/res -o build_apk/res.zip
 "$BUILD_TOOLS/aapt2" link \
