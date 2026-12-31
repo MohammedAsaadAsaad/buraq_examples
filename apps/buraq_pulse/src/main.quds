@@ -1,301 +1,647 @@
-# Buraq Pulse (براق نبض) v1.3 — Core Pillars Showcase (100% Pure Quds)
-# 1. Multi-Line Text Editor (Touch Caret, Word Selection, Draggable Teardrop Handles & Context Menu)
-# 2. Virtualized ListView.builder (100,000 Items in O(visible) Nodes + Draggable Fast-Scroll Thumb)
-# 3. Multi-Transparent Cut-Out Floating Windows (3 Live-Synced Surfaces: Main + Overlay + MiniOverlay)
+# Buraq Pulse 2.0 (براق نبض) — Authentic 3-Tree Widget Framework (100% Pure Quds)
+# Built purely with StatelessWidget, StatefulWidget, State, BuildContext, ChangeNotifier,
+# BoxConstraints RenderObject Tree, ListViewBuilder(100,000 items), Multi-Line EditableText,
+# Material 3 Composed Widgets, and 3 Live-Synced Zero-Dim Cut-Out Transparent Windows!
 
-use buraq_material as m3
+use buraq_foundation as fnd
+use buraq_painting as pt
+use buraq_rendering as rend
+use buraq_widgets as w
+use buraq_m3 as m3
 use buraq_assets as assets
 
 const HERO_IMG = embed_bytes("../assets/buraq_hero.bimg")
 
-static var rtl: bool            = true
-static var dark: bool           = false
-static var tab: int             = 0
-static var timer_on: bool       = true
-static var timer_sec: int       = 1472
-static var timer_acc: double    = 0.0
-static var sync_count: int      = 3
-static var selected_item: int   = 1
-static var sw_sync: bool        = true
-static var sw_motion: bool      = true
-static var show_dialog: bool    = false
-static var show_sheet: bool     = false
-static var letter_sp: double    = 0.0
-static var word_sp: double      = 0.0
-static var line_h: double       = 1.48
-static var font_wt: int         = 500
-static var font_dec: int        = 0
-static var tasks: [bool; 3]     = [true, true, true]
-
-tick(dt: f32) -> void:
-  if timer_on:
-    timer_acc = timer_acc + (dt to double)
-    if timer_acc >= 1.0:
-      timer_acc = timer_acc - 1.0
-      if timer_sec > 0: timer_sec = timer_sec - 1
-
-send_message() -> void:
-  if not m3.text_is_empty(0):
-    m3.set_text(2, m3.text_value(1))
-    m3.set_text(1, m3.text_value(0))
-    sync_count = sync_count + 1
-    m3.show_snackbar(m3.tr(rtl, "تم تحديث الرسالة المتزامنة بنجاح", "Synced message updated"), action_label: m3.tr(rtl, "تراجع", "Undo"))
-
 # =========================================================================
-# Surface 2: Compact Zero-Dim Cut-Out Mini Floating Window (MiniOverlayActivity)
+# 1. Shared Reactive Model (ChangeNotifier synced live across all 3 Windows!)
 # =========================================================================
-build_mini() -> void:
-  if m3.begin_mini_window(rtl: rtl, dark: dark):
-    m3.close_mini()
-  m3.begin_row(gap: 8.0)
-  m3.avatar(icon_cp: m3.IC_BOLT, size: 32.0, online: true)
-  m3.begin_col(gap: 0.0, flex: 1.0)
-  m3.title(m3.tr(rtl, "براق مصغّر • {m3.format_mmss(timer_sec)}", "Buraq Mini • {m3.format_mmss(timer_sec)}"))
-  m3.caption(m3.tr(rtl, "نوافذ نشطة: {m3.surface_count()} • عنصر #{selected_item}", "Active: {m3.surface_count()} • Item #{selected_item}"))
-  m3.end()
-  if m3.icon_button(m3.IC_PLUS, tonal: true):
-    sync_count = sync_count + 1
-  if m3.icon_button(m3.IC_CLOSE):
-    m3.close_mini()
-  m3.end()
-  m3.end()
+class AppStore extends fnd.ChangeNotifier implements fnd.Listenable:
+  var rtl: bool = true
+  var dark: bool = false
+  var tab: int = 0
+  var timer_on: bool = true
+  var timer_sec: int = 1472
+  var timer_acc: double = 0.0
+  var sync_count: int = 3
+  var selected_item: int = 1
+  var slider_val: double = 68.0
+  var sw_sync: bool = true
+  var sw_motion: bool = true
+  var task0: bool = true
+  var task1: bool = true
+  var task2: bool = false
+  var show_dialog: bool = false
+  var synced_note: String = "تزامن فوري عبر 3 نوافذ مستقلة بمعمارية Widget → Element → RenderObject!"
+  var prev_note: String = ""
+  var hero_slot: int = -1
+  var editor: rend.TextEditingController = w.text_editing_controller("مرحباً بك في براق 2.0!\nمعمارية الأشجار الثلاث: Widget → Element → RenderObject.\nيدعم المؤشر باللمس وتحديد النص بقدس 100% + Arabic/English BiDi!")
+  var list_ctrl: rend.ScrollController = w.scroll_controller()
 
-# =========================================================================
-# Surface 1: Zero-Dim Cut-Out Transparent Floating Sheet (OverlayActivity)
-# =========================================================================
-build_overlay() -> void:
-  if m3.begin_overlay_sheet(rtl: rtl, dark: dark):
-    m3.close_overlay()
-  m3.begin_row(gap: 8.0)
-  m3.icon(m3.IC_LAYERS, primary: true)
-  m3.title(m3.tr(rtl, "النافذة الشفافة العائمة", "Floating Cut-Out Activity"))
-  m3.expand()
-  m3.badge(m3.tr(rtl, "تزامن: {sync_count}", "Syncs: {sync_count}"))
-  m3.end()
-  m3.body(m3.tr(rtl, "نافذة شفافة مقصوصة بدون تظليل خلفي — تتزامن لحظياً مع الشاشة الرئيسة والمصغّرة.", "Zero-dim cut-out Activity synced live with Main & Mini windows."), muted: true)
-  m3.divider()
-  m3.begin_filled_card(padding: 12.0, gap: 4.0)
-  m3.caption(m3.tr(rtl, "النص المتزامن • العنصر #{selected_item}:", "Synced Note • Item #{selected_item}:"))
-  m3.body(m3.text_value(1))
-  m3.end()
-  m3.begin_row(gap: 8.0)
-  if m3.filled_button(if timer_on: m3.tr(rtl, "إيقاف", "Pause") else: m3.tr(rtl, "تشغيل", "Start"), icon_cp: if timer_on: m3.IC_PAUSE else: m3.IC_PLAY, flex: 1.0):
+  toggle_rtl() -> void:
+    rtl = not rtl
+    notify_listeners()
+
+  toggle_dark() -> void:
+    dark = not dark
+    notify_listeners()
+
+  set_tab(idx: int) -> void:
+    tab = idx
+    notify_listeners()
+
+  toggle_timer() -> void:
     timer_on = not timer_on
     sync_count = sync_count + 1
-  if m3.tonal_button(m3.tr(rtl, "نافذة مصغّرة", "Mini HUD"), icon_cp: m3.IC_SPARKLE, flex: 1.0):
-    m3.open_mini()
-  m3.end()
-  m3.begin_row(gap: 8.0)
-  if m3.tonal_button(if dark: m3.tr(rtl, "فاتح", "Light") else: m3.tr(rtl, "داكن", "Dark"), icon_cp: if dark: m3.IC_SUN else: m3.IC_MOON, flex: 1.0):
-    dark = not dark
-  if m3.outlined_button(m3.tr(rtl, "إغلاق", "Close"), icon_cp: m3.IC_CLOSE, flex: 1.0):
-    m3.close_overlay()
-  m3.end()
-  m3.end()
+    notify_listeners()
+
+  bump_sync() -> void:
+    sync_count = sync_count + 1
+    notify_listeners()
+
+  select_row(idx: int) -> void:
+    selected_item = idx + 1
+    sync_count = sync_count + 1
+    notify_listeners()
+
+  publish_note(ctx: w.BuildContext) -> void:
+    if editor.text.byteLength > 0:
+      prev_note = synced_note
+      synced_note = editor.text
+      sync_count = sync_count + 1
+      notify_listeners()
+      ctx.show_snackbar(
+        ctx.tr("تم نشر الملاحظة وتزامنها عبر النوافذ الثلاث!", "Note synced live across all 3 windows!"),
+        action_label: ctx.tr("تراجع", "Undo"),
+        on_action: capture(self) () -> void => self.undo_note()
+      )
+
+  undo_note() -> void:
+    if prev_note.byteLength > 0:
+      synced_note = prev_note
+      notify_listeners()
+
+  tick_second(dt: double) -> void:
+    if timer_on:
+      timer_acc = timer_acc + dt
+      if timer_acc >= 1.0:
+        timer_acc = timer_acc - 1.0
+        if timer_sec > 0:
+          timer_sec = timer_sec - 1
+          notify_listeners()
+
+static var g_store: AppStore? = missing
+
+app_tick(dt: f32) -> void:
+  if let st = g_store:
+    st.tick_second(dt to double)
 
 # =========================================================================
-# Tab 0: Multi-Line Text Editor (Touch Caret, Selection Handles, Context Menu)
+# 2. Tab 0 — Multi-Line Text Editor Widget (StatelessWidget Composition!)
 # =========================================================================
-build_editor_tab() -> void:
-  unsafe:
-    assets.ensure_image(0, HERO_IMG.asPtr() to Ptr<u8>, HERO_IMG.length)
+class EditorTab extends w.StatelessWidget implements w.Widget:
+  var store: AppStore
+  var scroll_ctrl: rend.ScrollController
 
-  m3.begin_elevated_card(padding: 16.0, gap: 10.0)
-  m3.begin_row(gap: 8.0)
-  m3.icon(m3.IC_SEND, primary: true)
-  m3.title(m3.tr(rtl, "محرر النصوص متعدد الأسطر", "Multi-Line Text Editor"))
-  m3.expand()
-  sel_b = m3.text_sel_len(0)
-  if sel_b > 0:
-    m3.badge(m3.tr(rtl, "محدد: {sel_b}B", "Selected: {sel_b}B"))
-  else:
-    m3.badge(m3.tr(rtl, "المؤشر: {m3.text_cursor(0)}", "Caret: {m3.text_cursor(0)}"))
-  m3.end()
+  widget_type() -> String = "EditorTab"
+  build(ctx: w.BuildContext) -> w.Widget?:
+    c = ctx.colors()
+    st = store
+    ed = st.editor
+    var cards: List<w.Widget> = []
 
-  m3.multiline_text_field(
-    0,
-    label: m3.tr(rtl, "انقر لوضع المؤشر • نقر مزدوج لتحديد كلمة • اسحب المقابض", "Tap to place caret • Double-tap to select word • Drag handles"),
-    placeholder: m3.tr(rtl, "اكتب عدة أسطر بالعربية أو الإنجليزية...", "Write multiple lines in Arabic or English..."),
-    height: 138.0
+    if st.hero_slot >= 0:
+      cards.add(m3.Card(
+        variant: m3.CARD_ELEVATED,
+        padding: pt.insets_all(12.0),
+        child: w.Column(
+          children: [
+            w.Image(slot: st.hero_slot, height: 108.0, radius: 14.0),
+            w.Row(
+              children: [
+                w.Expanded(child: w.Column(
+                  children: [
+                    w.Text(data: ctx.tr("براق 2.0 • الأشجار الثلاث", "Buraq 2.0 • 3-Tree Engine"), style: pt.TextSpec(font_size: 15.5, weight: pt.WEIGHT_BOLD, color: c.on_surface)),
+                    w.Text(data: ctx.tr("Widget → Element → RenderObject بقدس صافية 100%", "Widget -> Element -> RenderObject in 100% Pure Quds"), style: pt.TextSpec(font_size: 12.0, color: c.on_surface_variant))
+                  ],
+                  spacing: 2.0
+                )),
+                m3.Badge(label: ctx.tr("تزامن {st.sync_count}", "Sync {st.sync_count}"))
+              ],
+              cross_align: pt.CROSS_CENTER,
+              spacing: 8.0
+            )
+          ],
+          spacing: 10.0
+        )
+      ))
+
+    # Multi-line Editor Card
+    sel_info = if ed.has_selection(): ctx.tr("تحديد: {ed.sel_len()} بايت", "Selected: {ed.sel_len()} B") else: ctx.tr("المؤشر: {ed.cursor}", "Caret: {ed.cursor}")
+    cards.add(m3.Card(
+      variant: m3.CARD_FILLED,
+      child: w.Column(
+        children: [
+          w.Row(
+            children: [
+              w.Icon(icon_cp: w.IC_SPARKLE, size: 19.0, color: c.primary),
+              w.Expanded(child: w.Text(data: ctx.tr("محرر النصوص متعدد الأسطر", "Multi-Line Text Editor"), style: pt.TextSpec(font_size: 15.5, weight: pt.WEIGHT_BOLD, color: c.on_surface))),
+              m3.Badge(label: sel_info)
+            ],
+            cross_align: pt.CROSS_CENTER,
+            spacing: 8.0
+          ),
+          m3.TextField(
+            controller: ed,
+            label: ctx.tr("انقر لوضع المؤشر • نقر مزدوج للتحديد ومقابض السحب", "Tap for caret • Double-tap for teardrop handles & menu"),
+            placeholder: ctx.tr("اكتب نصاً متعدد الأسطر هنا...", "Type multi-line text here..."),
+            multiline: true,
+            min_height: 136.0
+          ),
+          w.Row(
+            children: [
+              w.Expanded(child: m3.FilledButton(
+                label: ctx.tr("مزامنة للنوافذ", "Sync Windows"),
+                icon_cp: w.IC_SEND,
+                compact: true,
+                on_pressed: capture(st, ctx) () -> void => st.publish_note(ctx)
+              )),
+              m3.TonalButton(
+                label: ctx.tr("تحديد الكل", "Select All"),
+                icon_cp: w.IC_CHECK,
+                compact: true,
+                on_pressed: capture(ed) () -> void => do_select_and_menu(ed)
+              ),
+              m3.OutlinedButton(
+                label: ctx.tr("سطر", "Line"),
+                icon_cp: w.IC_PLUS,
+                compact: true,
+                on_pressed: capture(ed) () -> void => ed.insert_newline()
+              )
+            ],
+            spacing: 8.0
+          )
+        ],
+        spacing: 12.0
+      )
+    ))
+
+    # Live Synced Note + Multi-Window Launcher Card
+    cards.add(m3.Card(
+      variant: m3.CARD_OUTLINED,
+      child: w.Column(
+        children: [
+          w.Row(
+            children: [
+              w.Icon(icon_cp: w.IC_LAYERS, size: 19.0, color: c.primary),
+              w.Expanded(child: w.Text(data: ctx.tr("النوافذ الشفافة المتعددة ({ctx.surface_count()})", "Multi-Window Sync ({ctx.surface_count()})"), style: pt.TextSpec(font_size: 15.0, weight: pt.WEIGHT_BOLD, color: c.on_surface))),
+              m3.Badge(label: w.format_mmss(st.timer_sec))
+            ],
+            cross_align: pt.CROSS_CENTER,
+            spacing: 8.0
+          ),
+          w.Text(data: st.synced_note, style: pt.TextSpec(font_size: 13.5, color: c.on_surface_variant)),
+          w.Row(
+            children: [
+              w.Expanded(child: m3.FilledButton(
+                label: ctx.tr("النافذة الشفافة", "Overlay Window"),
+                icon_cp: w.IC_LAYERS,
+                compact: true,
+                on_pressed: capture(ctx) () -> void => ctx.open_overlay()
+              )),
+              w.Expanded(child: m3.TonalButton(
+                label: ctx.tr("النافذة المصغّرة", "Mini HUD"),
+                icon_cp: w.IC_BOLT,
+                compact: true,
+                on_pressed: capture(ctx) () -> void => ctx.open_mini()
+              ))
+            ],
+            spacing: 8.0
+          )
+        ],
+        spacing: 10.0
+      )
+    ))
+
+    return w.SingleChildScrollView(
+      controller: scroll_ctrl,
+      child: w.Padding(
+        padding: pt.insets_ltrb(16.0, 8.0, 16.0, 20.0),
+        child: w.Column(children: cards, spacing: 12.0)
+      )
+    )
+
+do_select_and_menu(ed: rend.TextEditingController) -> void:
+  ed.select_all()
+  ed.open_menu()
+
+# =========================================================================
+# 3. Tab 1 — Virtualized 100,000-Item ListViewBuilder Widget!
+# =========================================================================
+class VirtualListTab extends w.StatelessWidget implements w.Widget:
+  var store: AppStore
+
+  widget_type() -> String = "VirtualListTab"
+  build(ctx: w.BuildContext) -> w.Widget?:
+    c = ctx.colors()
+    st = store
+    lc = st.list_ctrl
+    top_i = lc.top_index() + 1
+    nodes = ctx.render_node_count()
+
+    hdr = m3.Card(
+      variant: m3.CARD_FILLED,
+      padding: pt.insets_all(14.0),
+      child: w.Column(
+        children: [
+          w.Row(
+            children: [
+              w.Icon(icon_cp: w.IC_TASKS, size: 19.0, color: c.primary),
+              w.Expanded(child: w.Text(
+                data: ctx.tr("ListView.builder • 100,000 عنصر", "ListView.builder • 100,000 Items"),
+                style: pt.TextSpec(font_size: 15.0, weight: pt.WEIGHT_BOLD, color: c.on_surface),
+                max_lines: 1
+              )),
+              m3.Badge(label: ctx.tr("#{top_i}", "#{top_i}"))
+            ],
+            cross_align: pt.CROSS_CENTER,
+            spacing: 8.0
+          ),
+          w.Row(
+            children: [
+              w.Expanded(child: w.Text(
+                data: ctx.tr("العقد المرسومة فعلياً (O(visible)): {nodes} عقدة فقط!", "Active RenderObjects (O(visible)): only {nodes} nodes!"),
+                style: pt.TextSpec(font_size: 12.0, color: c.on_surface_variant),
+                max_lines: 1
+              )),
+              m3.Badge(label: ctx.tr("محدد #{st.selected_item}", "Sel #{st.selected_item}"), accent: c.primary)
+            ],
+            cross_align: pt.CROSS_CENTER,
+            spacing: 6.0
+          ),
+          w.Wrap(
+            children: [
+              m3.FilterChip(label: "#1", selected: top_i < 100, on_tap: capture(lc) () -> void => lc.jump_to_index(0)),
+              m3.FilterChip(label: "#25,000", selected: top_i >= 24990 and top_i <= 25050, on_tap: capture(lc) () -> void => lc.jump_to_index(24999)),
+              m3.FilterChip(label: "#50,000", selected: top_i >= 49990 and top_i <= 50050, on_tap: capture(lc) () -> void => lc.jump_to_index(49999)),
+              m3.FilterChip(label: "#100,000", selected: top_i >= 99980, on_tap: capture(lc) () -> void => lc.jump_to_index(99990))
+            ],
+            spacing: 6.0,
+            run_spacing: 6.0
+          )
+        ],
+        spacing: 8.0
+      )
+    )
+
+    vlist = w.ListViewBuilder(
+      item_count: 100000,
+      item_extent: 68.0,
+      gap: 8.0,
+      controller: lc,
+      item_builder: capture(st) (bctx: w.BuildContext, idx: int) -> w.Widget => build_virtual_row(bctx, st, idx)
+    )
+
+    return w.Padding(
+      padding: pt.insets_ltrb(16.0, 8.0, 16.0, 8.0),
+      child: w.Column(
+        children: [hdr, w.Expanded(child: vlist)],
+        main_size: pt.MAIN_SIZE_MAX,
+        spacing: 10.0
+      )
+    )
+
+build_virtual_row(ctx: w.BuildContext, st: AppStore, idx: int) -> w.Widget:
+  c = ctx.colors()
+  num = idx + 1
+  sel = (st.selected_item == num)
+  row_bg = if sel: c.secondary_container else: c.surface
+  tag = if (idx % 4) == 0: ctx.tr("واجهة", "UI") else: (if (idx % 4) == 1: ctx.tr("نواة", "Core") else: (if (idx % 4) == 2: ctx.tr("خطوط", "Font") else: ctx.tr("رسوم", "GPU")))
+  idx_cap = idx
+  return m3.Card(
+    variant: if sel: m3.CARD_ELEVATED else: m3.CARD_FILLED,
+    custom_bg: row_bg,
+    padding: pt.insets_sym(12.0, 10.0),
+    radius: 16.0,
+    child: m3.ListTile(
+      title: ctx.tr("عنصر براق الافتراضي #{num}", "Buraq Virtual Item #{num}"),
+      subtitle: ctx.tr("وحدة {tag} • تدوير افتراضي 60 إطار/ث", "{tag} module • O(visible) 60 FPS recycling"),
+      leading: m3.CircleAvatar(initials: "#{num % 100}", radius: 19.0, bg_color: if sel: c.primary else: c.secondary_container, fg_color: if sel: c.on_primary else: c.on_secondary_container),
+      trailing: m3.Badge(label: tag),
+      on_tap: capture(st, idx_cap) () -> void => st.select_row(idx_cap)
+    )
   )
 
-  m3.begin_row(gap: 8.0)
-  if m3.filled_button(m3.tr(rtl, "عرض النص", "Apply"), icon_cp: m3.IC_SEND, flex: 1.1):
-    send_message()
-  if m3.tonal_button(m3.tr(rtl, "تحديد تجريبي", "Select Span"), icon_cp: m3.IC_SPARKLE, flex: 1.1):
-    m3.select_text(0, 14, 108)
-    m3.open_text_menu(0)
-  if m3.outlined_button(m3.tr(rtl, "السياق", "Menu"), icon_cp: m3.IC_MENU, flex: 0.8):
-    m3.open_text_menu(0)
-  m3.end()
+# =========================================================================
+# 4. Tab 2 — Composed Material 3 Widgets Showcase
+# =========================================================================
+class WidgetsTab extends w.StatelessWidget implements w.Widget:
+  var store: AppStore
+  var scroll_ctrl: rend.ScrollController
 
-  m3.begin_outlined_card(padding: 12.0, gap: 4.0)
-  m3.caption(m3.tr(rtl, "النص المتزامن مع النوافذ الشفافة:", "Live Synced Text:"))
-  m3.body(m3.text_value(1))
-  m3.end()
-  m3.end()
+  widget_type() -> String = "WidgetsTab"
+  build(ctx: w.BuildContext) -> w.Widget?:
+    c = ctx.colors()
+    st = store
+    pct = st.slider_val to int
+    return w.SingleChildScrollView(
+      controller: scroll_ctrl,
+      child: w.Padding(
+        padding: pt.insets_ltrb(16.0, 8.0, 16.0, 20.0),
+        child: w.Column(
+          children: [
+            m3.Card(
+              variant: m3.CARD_FILLED,
+              child: w.Column(
+                children: [
+                  w.Text(data: ctx.tr("أزرار Material 3 المركّبة", "Composed Material 3 Buttons"), style: pt.TextSpec(font_size: 15.5, weight: pt.WEIGHT_BOLD, color: c.on_surface)),
+                  w.Wrap(
+                    children: [
+                      m3.FilledButton(label: ctx.tr("حوار", "Dialog"), icon_cp: w.IC_INFO, compact: true, on_pressed: capture(st) () -> void => set_dialog_open(st, true)),
+                      m3.TonalButton(label: ctx.tr("إشعار", "SnackBar"), icon_cp: w.IC_BELL, compact: true, on_pressed: capture(ctx) () -> void => ctx.show_snackbar(ctx.tr("إشعار Material 3 مبني بـ Stack + Positioned!", "Material 3 SnackBar built with Stack + Positioned!"), action_label: ctx.tr("حسناً", "OK"))),
+                      m3.ElevatedButton(label: ctx.tr("النافذة الشفافة", "Overlay"), icon_cp: w.IC_LAYERS, compact: true, on_pressed: capture(ctx) () -> void => ctx.open_overlay()),
+                      m3.OutlinedButton(label: ctx.tr("المصغّرة", "Mini HUD"), icon_cp: w.IC_BOLT, compact: true, on_pressed: capture(ctx) () -> void => ctx.open_mini())
+                    ],
+                    spacing: 8.0,
+                    run_spacing: 8.0
+                  )
+                ],
+                spacing: 12.0
+              )
+            ),
+            m3.Card(
+              variant: m3.CARD_FILLED,
+              child: w.Column(
+                children: [
+                  w.Row(
+                    children: [
+                      w.Expanded(child: w.Text(data: ctx.tr("مؤشرات التقدم والمنزلق التفاعلي", "Interactive Slider & Progress"), style: pt.TextSpec(font_size: 15.0, weight: pt.WEIGHT_BOLD, color: c.on_surface))),
+                      m3.Badge(label: "{pct}%")
+                    ],
+                    cross_align: pt.CROSS_CENTER
+                  ),
+                  m3.Slider(cur_val: st.slider_val, min_v: 0.0, max_v: 100.0, on_changed: capture(st) (v: double) -> void => set_slider_val(st, v)),
+                  m3.LinearProgressIndicator(ratio: st.slider_val / 100.0),
+                  w.Row(
+                    children: [
+                      m3.CircularProgressIndicator(ratio: st.slider_val / 100.0, dim: 54.0, label: "{pct}%"),
+                      m3.CircularProgressIndicator(ratio: -1.0, dim: 46.0),
+                      w.Expanded(child: w.Text(data: ctx.tr("سحب المنزلق معزول تماماً عن تمرير الصفحة بفضل قفل المؤشر.", "Slider drag is locked cleanly from parent scroll."), style: pt.TextSpec(font_size: 12.5, color: c.on_surface_variant)))
+                    ],
+                    cross_align: pt.CROSS_CENTER,
+                    spacing: 14.0
+                  )
+                ],
+                spacing: 12.0
+              )
+            ),
+            m3.Card(
+              variant: m3.CARD_OUTLINED,
+              child: w.Column(
+                children: [
+                  m3.SwitchTile(title: ctx.tr("المزامنة اللحظية عبر النوافذ", "Live Cross-Window Sync"), subtitle: ctx.tr("ChangeNotifier → 3 Surfaces", "ChangeNotifier -> 3 Surfaces"), checked: st.sw_sync, on_toggle: capture(st) () -> void => toggle_sw_sync(st)),
+                  m3.Divider(),
+                  m3.SwitchTile(title: ctx.tr("الوضع الداكن السلس", "Smooth Spring Dark Theme"), subtitle: ctx.tr("انتقال نابضي عبر ThemeScope", "Spring-morphed ThemeScope"), checked: st.dark, on_toggle: capture(st) () -> void => st.toggle_dark()),
+                  m3.Divider(),
+                  m3.CheckboxTile(title: ctx.tr("شجرة Widget → Element → RenderObject", "3-Tree Widget -> Element -> RenderObject"), checked: st.task0, on_toggle: capture(st) () -> void => toggle_task(st, 0)),
+                  m3.CheckboxTile(title: ctx.tr("100% لغة قدس صافية بدون أي سطر C", "100% Pure Quds — Zero C/H files"), checked: st.task1, on_toggle: capture(st) () -> void => toggle_task(st, 1)),
+                  m3.CheckboxTile(title: ctx.tr("دعم العربية والخطوط المفتوحة بالكامل", "Full OpenType Arabic & BiDi"), checked: st.task2, on_toggle: capture(st) () -> void => toggle_task(st, 2))
+                ],
+                spacing: 4.0
+              )
+            )
+          ],
+          spacing: 12.0
+        )
+      )
+    )
 
-  # Multi-Transparent Windows Control Card
-  m3.begin_filled_card(padding: 16.0, gap: 10.0)
-  m3.begin_row(gap: 8.0)
-  m3.icon(m3.IC_LAYERS, primary: true)
-  m3.title(m3.tr(rtl, "تعدد النوافذ الشفافة", "Multi-Transparent Windows"))
-  m3.expand()
-  m3.badge(m3.tr(rtl, "{m3.surface_count()} أسطح نشطة", "{m3.surface_count()} Surfaces"))
-  m3.end()
-  m3.image(0, height: if m3.is_compact(): 82.0 else: 96.0, radius: 14.0)
-  m3.begin_row(gap: 8.0)
-  if m3.filled_button(m3.tr(rtl, "نافذة عائمة 1", "Overlay 1"), icon_cp: m3.IC_LAYERS, flex: 1.0):
-    m3.open_overlay()
-  if m3.tonal_button(m3.tr(rtl, "مصغّرة 2", "Mini HUD 2"), icon_cp: m3.IC_BOLT, flex: 1.0):
-    m3.open_mini()
-  m3.end()
-  m3.end()
+set_dialog_open(st: AppStore, open: bool) -> void:
+  st.show_dialog = open
+  st.notify_listeners()
+
+set_slider_val(st: AppStore, v: double) -> void:
+  st.slider_val = v
+  st.notify_listeners()
+
+toggle_sw_sync(st: AppStore) -> void:
+  st.sw_sync = not st.sw_sync
+  st.notify_listeners()
+
+toggle_task(st: AppStore, idx: int) -> void:
+  if idx == 0: st.task0 = not st.task0
+  else if idx == 1: st.task1 = not st.task1
+  else: st.task2 = not st.task2
+  st.notify_listeners()
 
 # =========================================================================
-# Tab 1: Virtualized ListView.builder (100,000 Items in O(visible) Nodes!)
+# 5. Surface 1 & Surface 2 — Zero-Dim Cut-Out Transparent Floating Windows!
 # =========================================================================
-build_virtual_list_tab() -> void:
-  first_i = m3.visible_start(5)
-  end_i   = m3.visible_end(5)
-  vis_cnt = end_i - first_i
-  top_i   = m3.list_top_index(5) + 1
+class OverlayWindowView extends w.StatelessWidget implements w.Widget:
+  var store: AppStore
 
-  m3.begin_elevated_card(padding: 14.0, gap: 8.0)
-  m3.begin_row(gap: 8.0)
-  m3.icon(m3.IC_TASKS, primary: true)
-  m3.title(m3.tr(rtl, "قائمة افتراضية: 100,000 عنصر", "Virtualized 100,000-Item List"))
-  m3.expand()
-  m3.badge(m3.tr(rtl, "مرئي: {vis_cnt} فقط", "Built: {vis_cnt}"))
-  m3.end()
-  m3.caption(m3.tr(rtl, "الموضع الحالي: #{top_i} / 100,000 • عقد الشجرة الحية: {m3.tree_node_count()} • اسحب شريط التمرير السريع", "At #{top_i} / 100,000 • Live Arena Nodes: {m3.tree_node_count()} • Drag Fast-Scroll Thumb"))
-  m3.begin_row(gap: 6.0)
-  if m3.tonal_button("#1", flex: 1.0): m3.list_jump(5, 0)
-  if m3.tonal_button("#50,000", flex: 1.0): m3.list_jump(5, 49999)
-  if m3.tonal_button("#100,000", flex: 1.0): m3.list_jump(5, 99999)
-  m3.end()
-  m3.end()
+  widget_type() -> String = "OverlayWindowView"
+  build(ctx: w.BuildContext) -> w.Widget?:
+    c = ctx.colors()
+    st = store
+    return m3.FloatingOverlaySheet(
+      on_dismiss: capture(ctx) () -> void => ctx.close_overlay(),
+      child: w.Column(
+        children: [
+          w.Row(
+            children: [
+              w.Icon(icon_cp: w.IC_LAYERS, size: 20.0, color: c.primary),
+              w.Expanded(child: w.Text(data: ctx.tr("النافذة الشفافة العائمة", "Floating Cut-Out Activity"), style: pt.TextSpec(font_size: 16.0, weight: pt.WEIGHT_BOLD, color: c.on_surface))),
+              m3.Badge(label: ctx.tr("تزامن {st.sync_count}", "Sync {st.sync_count}"))
+            ],
+            cross_align: pt.CROSS_CENTER,
+            spacing: 8.0
+          ),
+          w.Text(
+            data: ctx.tr("نافذة شفافة مقصوصة بدون تظليل خلفي — تتشارك نفس AppStore مع الشاشة الرئيسة والمصغّرة.", "Zero-dim cut-out Activity sharing live AppStore with Main & Mini windows."),
+            style: pt.TextSpec(font_size: 12.5, color: c.on_surface_variant)
+          ),
+          m3.Divider(),
+          m3.Card(
+            variant: m3.CARD_FILLED,
+            padding: pt.insets_all(12.0),
+            radius: 14.0,
+            child: w.Column(
+              children: [
+                w.Text(data: ctx.tr("الملاحظة المتزامنة • العنصر #{st.selected_item}", "Synced Note • Item #{st.selected_item}"), style: pt.TextSpec(font_size: 11.5, weight: pt.WEIGHT_SEMIBOLD, color: c.primary)),
+                w.Text(data: st.synced_note, style: pt.TextSpec(font_size: 13.5, color: c.on_surface))
+              ],
+              spacing: 4.0
+            )
+          ),
+          w.Row(
+            children: [
+              w.Expanded(child: m3.FilledButton(
+                label: if st.timer_on: ctx.tr("إيقاف", "Pause") else: ctx.tr("تشغيل", "Start"),
+                icon_cp: if st.timer_on: w.IC_PAUSE else: w.IC_PLAY,
+                compact: true,
+                on_pressed: capture(st) () -> void => st.toggle_timer()
+              )),
+              w.Expanded(child: m3.TonalButton(
+                label: ctx.tr("نافذة مصغّرة", "Mini HUD"),
+                icon_cp: w.IC_SPARKLE,
+                compact: true,
+                on_pressed: capture(ctx) () -> void => ctx.open_mini()
+              ))
+            ],
+            spacing: 8.0
+          ),
+          w.Row(
+            children: [
+              w.Expanded(child: m3.TonalButton(
+                label: if st.dark: ctx.tr("فاتح", "Light") else: ctx.tr("داكن", "Dark"),
+                icon_cp: if st.dark: w.IC_SUN else: w.IC_MOON,
+                compact: true,
+                on_pressed: capture(st) () -> void => st.toggle_dark()
+              )),
+              w.Expanded(child: m3.OutlinedButton(
+                label: ctx.tr("إغلاق", "Close"),
+                icon_cp: w.IC_CLOSE,
+                compact: true,
+                on_pressed: capture(ctx) () -> void => ctx.close_overlay()
+              ))
+            ],
+            spacing: 8.0
+          )
+        ],
+        spacing: 10.0
+      )
+    )
 
-  m3.begin_list_view(count: 100000, item_height: 68.0, gap: 8.0, slot: 5)
-  var i = m3.visible_start(5)
-  lim = m3.visible_end(5)
-  while i < lim:
-    num = i + 1
-    rem = i % 4
-    ic = if rem == 0: m3.IC_BOLT else: (if rem == 1: m3.IC_SPARKLE else: (if rem == 2: m3.IC_LAYERS else: m3.IC_STAR))
-    grp = (i / 1000) + 1
-    ttl = m3.tr(rtl, "العنصر #{num} — مجموعة {grp}", "Item #{num} — Group {grp}")
-    sub = m3.tr(rtl, "بناء فوري O(1) بدون تخصيص Heap • انقر للمزامنة", "O(visible) zero-heap row • Tap to sync across windows")
-    if m3.list_tile(ttl, subtitle: sub, icon_cp: ic):
-      selected_item = num
-      sync_count = sync_count + 1
-      m3.show_snackbar(m3.tr(rtl, "تم اختيار العنصر #{num} ومزامنته مع النوافذ", "Selected Item #{num} & synced"), action_label: m3.tr(rtl, "حسناً", "OK"))
-    i = i + 1
-  m3.end()
+class MiniHudView extends w.StatelessWidget implements w.Widget:
+  var store: AppStore
+
+  widget_type() -> String = "MiniHudView"
+  build(ctx: w.BuildContext) -> w.Widget?:
+    c = ctx.colors()
+    st = store
+    return m3.FloatingMiniHud(
+      on_dismiss: capture(ctx) () -> void => ctx.close_mini(),
+      child: w.Row(
+        children: [
+          m3.CircleAvatar(initials: "B", radius: 17.0, bg_color: c.primary, fg_color: c.on_primary),
+          w.Expanded(child: w.Column(
+            children: [
+              w.Text(data: ctx.tr("براق مصغّر • {w.format_mmss(st.timer_sec)}", "Buraq Mini • {w.format_mmss(st.timer_sec)}"), style: pt.TextSpec(font_size: 13.5, weight: pt.WEIGHT_BOLD, color: c.on_surface), max_lines: 1),
+              w.Text(data: ctx.tr("نوافذ: {ctx.surface_count()} • عنصر #{st.selected_item}", "Windows: {ctx.surface_count()} • Item #{st.selected_item}"), style: pt.TextSpec(font_size: 11.5, color: c.on_surface_variant), max_lines: 1)
+            ],
+            spacing: 1.0
+          )),
+          m3.IconButton(icon_cp: w.IC_PLUS, tonal: true, on_pressed: capture(st) () -> void => st.bump_sync()),
+          m3.IconButton(icon_cp: w.IC_CLOSE, on_pressed: capture(ctx) () -> void => ctx.close_mini())
+        ],
+        cross_align: pt.CROSS_CENTER,
+        spacing: 8.0
+      )
+    )
 
 # =========================================================================
-# Tab 2: Typography Lab & Material Design 3 Widgets
+# 6. Root StatefulWidget (BuraqPulseApp + Persistent BuraqPulseState!)
 # =========================================================================
-build_widgets_tab() -> void:
-  m3.begin_elevated_card(padding: 16.0, gap: 10.0)
-  m3.title(m3.tr(rtl, "تخصيص الخطوط (Tajawal)", "Typography Lab"))
-  m3.begin_outlined_card(padding: 12.0, gap: 6.0)
-  m3.label(m3.tr(rtl, "براق v0.9 • خط تجوّل النقي 100% يدعم التباعد والزخرفة", "Buraq v0.9 • Pure Tajawal Custom Tracking & Decoration"),
-           size: 16.0, weight: font_wt, letter_spacing: letter_sp, word_spacing: word_sp, line_height: line_h, decoration: font_dec)
-  m3.end()
-  ls_i = ((letter_sp * 10.0) + 0.5) to int
-  ws_i = (word_sp + 0.5) to int
-  letter_sp = m3.slider(m3.tr(rtl, "تباعد الأحرف: {ls_i}/10 dp", "Letter Spacing: {ls_i}/10 dp"), letter_sp, min_v: 0.0, max_v: 5.0, slot: 2)
-  word_sp   = m3.slider(m3.tr(rtl, "تباعد الكلمات: {ws_i} dp", "Word Spacing: {ws_i} dp"), word_sp, min_v: 0.0, max_v: 14.0, slot: 3)
-  m3.begin_segmented_bar()
-  if m3.segment(m3.tr(rtl, "خفيف", "Light"), font_wt == m3.WEIGHT_LIGHT): font_wt = m3.WEIGHT_LIGHT
-  if m3.segment(m3.tr(rtl, "متوسط", "Med"), font_wt == m3.WEIGHT_MEDIUM): font_wt = m3.WEIGHT_MEDIUM
-  if m3.segment(m3.tr(rtl, "عريض", "Bold"), font_wt == m3.WEIGHT_BOLD): font_wt = m3.WEIGHT_BOLD
-  m3.end_segmented_bar()
-  m3.end()
+class BuraqPulseState extends w.StateBase implements w.State:
+  var store: AppStore
+  var editor_scroll: rend.ScrollController = w.scroll_controller()
+  var widgets_scroll: rend.ScrollController = w.scroll_controller()
 
-  m3.begin_filled_card(padding: 16.0, gap: 10.0)
-  m3.title(m3.tr(rtl, "مكونات Material 3", "Material 3 Components"))
-  if m3.switch_tile(m3.tr(rtl, "مزامنة حية عبر 3 نوافذ", "3-Surface Live Sync"), sw_sync): sw_sync = not sw_sync
-  if m3.checkbox_tile(m3.tr(rtl, "محرر متعدد الأسطر مع مقابض التحديد", "Multi-Line Editor + Teardrop Handles"), tasks[0]): tasks[0] = not tasks[0]
-  if m3.checkbox_tile(m3.tr(rtl, "قائمة 100,000 عنصر افتراضية", "Virtualized 100,000-Item ListView"), tasks[1]): tasks[1] = not tasks[1]
-  if m3.list_tile(m3.tr(rtl, "فتح مربع حوار (AlertDialog)", "Open AlertDialog"), icon_cp: m3.IC_INFO): show_dialog = true
-  if m3.list_tile(m3.tr(rtl, "فتح لوحة سفلية (ModalBottomSheet)", "Open ModalBottomSheet"), icon_cp: m3.IC_LAYERS): show_sheet = true
-  m3.end()
+  init_state() -> void:
+    if store.hero_slot < 0:
+      unsafe:
+        assets.ensure_image(0, HERO_IMG.asPtr() to Ptr<u8>, HERO_IMG.length)
+      store.hero_slot = 0
 
-build() -> void:
-  if m3.is_mini():
-    build_mini()
-    return
-  if m3.is_overlay():
-    build_overlay()
-    return
-  if m3.snackbar_action_pressed() and not m3.text_is_empty(2):
-    m3.set_text(1, m3.text_value(2))
-    m3.clear_text(2)
+  build(ctx: w.BuildContext) -> w.Widget?:
+    st = store
+    c = ctx.colors()
 
-  m3.begin_scaffold(rtl: rtl, dark: dark)
-  m3.begin_app_bar()
-  m3.avatar(icon_cp: m3.IC_BOLT, size: 38.0, online: true)
-  m3.begin_col(gap: 0.0, flex: 1.0)
-  m3.title(m3.tr(rtl, "براق نبض", "Buraq Pulse"))
-  m3.caption("v0.9 • Editor • 100K List • Multi-Window")
-  m3.end()
-  if m3.icon_button(if dark: m3.IC_SUN else: m3.IC_MOON, tonal: true): dark = not dark
-  if m3.tonal_button(if rtl: "EN" else: "عربي", icon_cp: m3.IC_GLOBE): rtl = not rtl
-  m3.end_app_bar()
+    var body: w.Widget = EditorTab(store: st, scroll_ctrl: editor_scroll)
+    if st.tab == 1:
+      body = VirtualListTab(store: st)
+    else if st.tab == 2:
+      body = WidgetsTab(store: st, scroll_ctrl: widgets_scroll)
 
-  if tab == 1:
-    build_virtual_list_tab()
+    var modal: w.Widget? = missing
+    if st.show_dialog:
+      modal = m3.AlertDialog(
+        title: ctx.tr("حوار Material 3 الحقيقي", "True Material 3 AlertDialog"),
+        body: w.Text(
+          data: ctx.tr("هذا الحوار مبني بـ Stack + Positioned(modal: true) ويحتكر اللمس والسحب بالكامل دون تحريك الصفحة خلفه.", "Built with Stack + Positioned(modal: true), isolating all touch & scroll from underneath."),
+          style: pt.TextSpec(font_size: 13.5, color: c.on_surface_variant)
+        ),
+        actions: [
+          m3.FilledButton(label: ctx.tr("حسناً", "Done"), icon_cp: w.IC_CHECK, compact: true, on_pressed: capture(st) () -> void => set_dialog_open(st, false))
+        ],
+        on_dismiss: capture(st) () -> void => set_dialog_open(st, false)
+      )
+
+    home = m3.Scaffold(
+      app_bar: m3.AppBar(
+        title: ctx.tr("براق نبض 2.0", "Buraq Pulse 2.0"),
+        subtitle: ctx.tr("Widget → Element → RenderObject", "3-Tree Pure Quds Framework"),
+        actions: [
+          m3.IconButton(icon_cp: w.IC_GLOBE, tonal: true, on_pressed: capture(st) () -> void => st.toggle_rtl()),
+          m3.IconButton(icon_cp: if st.dark: w.IC_SUN else: w.IC_MOON, tonal: true, on_pressed: capture(st) () -> void => st.toggle_dark())
+        ]
+      ),
+      body: body,
+      bottom_nav: m3.NavigationBar(
+        selected_index: st.tab,
+        destinations: [
+          m3.NavigationDestination(label: ctx.tr("المحرر", "Editor"), icon_cp: w.IC_HOME),
+          m3.NavigationDestination(label: ctx.tr("100K قائمة", "100K List"), icon_cp: w.IC_TASKS),
+          m3.NavigationDestination(label: ctx.tr("المكونات", "Widgets"), icon_cp: w.IC_PALETTE),
+          m3.NavigationDestination(label: ctx.tr("العائمة", "Float"), icon_cp: w.IC_LAYERS)
+        ],
+        on_select: capture(st, ctx) (i: int) -> void => handle_nav_tap(st, ctx, i)
+      ),
+      modal_overlay: modal
+    )
+
+    return m3.MaterialApp(
+      rtl: st.rtl,
+      dark: st.dark,
+      home: home,
+      overlay_window: OverlayWindowView(store: st),
+      mini_window: MiniHudView(store: st)
+    )
+
+handle_nav_tap(st: AppStore, ctx: w.BuildContext, idx: int) -> void:
+  if idx == 3:
+    ctx.open_overlay()
   else:
-    m3.begin_scroll(slot: tab)
-    if tab == 0: build_editor_tab()
-    else: build_widgets_tab()
-    m3.end()
+    st.set_tab(idx)
 
-  m3.begin_nav_bar()
-  if m3.nav_destination(m3.tr(rtl, "المحرر", "Editor"), tab == 0, m3.IC_HOME): tab = 0
-  if m3.nav_destination(m3.tr(rtl, "100K قائمة", "100K List"), tab == 1, m3.IC_TASKS, badge_dot: true): tab = 1
-  if m3.nav_destination(m3.tr(rtl, "المكونات", "Widgets"), tab == 2, m3.IC_PALETTE): tab = 2
-  if m3.nav_destination(m3.tr(rtl, "العائمة", "Float"), m3.overlay_is_open() or m3.mini_is_open(), m3.IC_LAYERS): m3.open_overlay()
-  m3.end_nav_bar()
+class BuraqPulseApp extends w.StatefulWidget implements w.Widget:
+  var store: AppStore
 
-  m3.end_body()
+  widget_type() -> String = "BuraqPulseApp"
+  create_state() -> w.State?:
+    return BuraqPulseState(store: store)
 
-  if show_dialog:
-    if m3.begin_alert_dialog(): show_dialog = false
-    m3.title(m3.tr(rtl, "حوار Material 3", "Material 3 Dialog"))
-    m3.body(m3.tr(rtl, "يحتكر اللمس والسحب بالكامل دون تحريك الخلفية.", "Completely isolates touch & scroll above backdrop."), muted: true)
-    m3.begin_row(gap: 8.0, main_align: m3.MAIN_END)
-    if m3.filled_button(m3.tr(rtl, "حسناً", "Done"), icon_cp: m3.IC_CHECK): show_dialog = false
-    m3.end()
-    m3.end()
-
-  if show_sheet:
-    if m3.begin_modal_bottom_sheet(): show_sheet = false
-    m3.title(m3.tr(rtl, "لوحة سفلية (ModalBottomSheet)", "Material 3 ModalBottomSheet"))
-    m3.body(m3.tr(rtl, "اسحب اللوحة للأسفل لإغلاقها — السحب معزول تماماً عن الخلفية.", "Drag down to dismiss — scrolling underneath is completely blocked."), muted: true)
-    if m3.outlined_button(m3.tr(rtl, "إغلاق", "Dismiss"), icon_cp: m3.IC_CLOSE): show_sheet = false
-    m3.end()
-
-  m3.end()
-
+# =========================================================================
+# 7. Entry Point (Clean 15-Line Declarative run_app!)
+# =========================================================================
 @export("buraq_entry")
 public buraq_entry() -> void:
-  m3.set_overlay_activity("org.quds.buraq.pulse.OverlayActivity")
-  m3.set_mini_activity("org.quds.buraq.pulse.MiniOverlayActivity")
-  m3.set_text(0, "مرحباً بك في محرر براق متعدد الأسطر!\nيدعم المؤشر باللمس وتحديد الكلمات بسحب المقابض.\nBuraq Pure Quds • Arabic + English BiDi!")
-  m3.set_text(1, "تزامن فوري عبر 3 نوافذ مستقلة بدون تظليل خلفي!")
-  tab = m3.env_int("BURAQ_TAB", 0)
-  if m3.env_int("BURAQ_DARK", 0) == 1: dark = true
-  if m3.env_int("BURAQ_SELECT", 0) == 1:
-    m3.select_text(0, 14, 108)
-    m3.open_text_menu(0)
-  jmp = m3.env_int("BURAQ_JUMP", 0)
+  w.set_overlay_activity("org.quds.buraq.pulse.OverlayActivity")
+  w.set_mini_activity("org.quds.buraq.pulse.MiniOverlayActivity")
+
+  st = AppStore()
+  st.tab = w.env_int("BURAQ_TAB", 0)
+  if w.env_int("BURAQ_DARK", 0) == 1: st.dark = true
+  if w.env_int("BURAQ_SELECT", 0) == 1:
+    st.editor.select_range(38, 118)
+    st.editor.open_menu()
+  jmp = w.env_int("BURAQ_JUMP", 0)
   if jmp > 0:
-    m3.list_jump(5, jmp)
+    st.list_ctrl.jump_to_index(jmp)
+  g_store = st
+
   unsafe:
-    m3.run("Buraq Pulse • براق نبض", on_build: fn_ptr(build), on_tick: fn_ptr(tick))
+    w.run_app(BuraqPulseApp(store: st), title: "Buraq Pulse 2.0 • براق نبض", on_tick: fn_ptr(app_tick))
 
 main():
   buraq_entry()

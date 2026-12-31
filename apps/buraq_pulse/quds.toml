@@ -1,9 +1,13 @@
 [package]
 name = "buraq_pulse"
-version = "1.2.0"
+version = "2.0.0"
 edition = "2026"
-description = "Buraq Pulse — Complete Material Design 3 Showcase App with Pure Tajawal Typography, TextField + Context Menu, Embedded GPU Assets & Multi-Activity Sync"
+description = "Buraq Pulse 2.0 — Authentic 3-Tree Declarative Widget Architecture (Widget -> Element -> RenderObject) in 100% Pure Quds"
 
 [dependencies]
-buraq_material = { path = "../../../buraq/packages/buraq_material" }
+buraq_foundation = { path = "../../../buraq/packages/buraq_foundation" }
+buraq_painting = { path = "../../../buraq/packages/buraq_painting" }
+buraq_rendering = { path = "../../../buraq/packages/buraq_rendering" }
+buraq_widgets = { path = "../../../buraq/packages/buraq_widgets" }
+buraq_m3 = { path = "../../../buraq/packages/buraq_m3" }
 buraq_assets = { path = "../../../buraq/packages/buraq_assets" }
