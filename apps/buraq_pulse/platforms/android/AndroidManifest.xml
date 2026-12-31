@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="org.quds.buraq.pulse"
-    android:versionCode="3"
-    android:versionName="1.2.1">
+    android:versionCode="4"
+    android:versionName="1.3.0">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
@@ -26,12 +26,28 @@
             </intent-filter>
         </activity>
 
-        <!-- Activity 2: Separate Transparent Overlay Activity!
-             Can run BOTH synced above MainActivity AND standalone directly above the Android Launcher! -->
+        <!-- Activity 2: Separate Zero-Dim Cut-Out Transparent Overlay Activity -->
         <activity
             android:name=".OverlayActivity"
             android:label="@string/overlay_name"
             android:taskAffinity="org.quds.buraq.pulse.floating"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout"
+            android:exported="true"
+            android:theme="@style/Theme.BuraqFloating">
+            <meta-data android:name="android.app.lib_name" android:value="buraq_pulse" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Activity 3: Second Independent Zero-Dim Cut-Out Compact Floating Activity (SURFACE_MINI) -->
+        <activity
+            android:name=".MiniOverlayActivity"
+            android:label="@string/mini_name"
+            android:taskAffinity="org.quds.buraq.pulse.mini"
             android:excludeFromRecents="true"
             android:launchMode="singleTop"
             android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout"

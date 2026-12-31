@@ -1,30 +1,31 @@
-# Buraq Pulse (براق نبض) — Clean Material 3 Showcase
-# Complete M3 Widgets • TextField + Context Menu • Typography Customization • Modal Drag Monopoly • Embedded Assets
+# Buraq Pulse (براق نبض) v1.3 — Core Pillars Showcase (100% Pure Quds)
+# 1. Multi-Line Text Editor (Touch Caret, Word Selection, Draggable Teardrop Handles & Context Menu)
+# 2. Virtualized ListView.builder (100,000 Items in O(visible) Nodes + Draggable Fast-Scroll Thumb)
+# 3. Multi-Transparent Cut-Out Floating Windows (3 Live-Synced Surfaces: Main + Overlay + MiniOverlay)
 
 use buraq_material as m3
 use buraq_assets as assets
 
 const HERO_IMG = embed_bytes("../assets/buraq_hero.bimg")
 
-static var rtl: bool           = true
-static var dark: bool          = false
-static var tab: int            = 0
-static var timer_on: bool      = true
-static var timer_sec: int      = 1472
-static var timer_acc: double   = 0.0
-static var goal_min: double    = 90.0
-static var sync_count: int     = 3
-static var sw_sync: bool       = true
-static var sw_motion: bool     = true
-static var card_mode: int      = 0
-static var show_dialog: bool   = false
-static var show_sheet: bool    = false
-static var letter_sp: double   = 0.0
-static var word_sp: double     = 0.0
-static var line_h: double      = 1.48
-static var font_wt: int        = 500
-static var font_dec: int       = 0
-static var tasks: [bool; 4]    = [true, true, false, false]
+static var rtl: bool            = true
+static var dark: bool           = false
+static var tab: int             = 0
+static var timer_on: bool       = true
+static var timer_sec: int       = 1472
+static var timer_acc: double    = 0.0
+static var sync_count: int      = 3
+static var selected_item: int   = 1
+static var sw_sync: bool        = true
+static var sw_motion: bool      = true
+static var show_dialog: bool    = false
+static var show_sheet: bool     = false
+static var letter_sp: double    = 0.0
+static var word_sp: double      = 0.0
+static var line_h: double       = 1.48
+static var font_wt: int         = 500
+static var font_dec: int        = 0
+static var tasks: [bool; 3]     = [true, true, true]
 
 tick(dt: f32) -> void:
   if timer_on:
@@ -38,151 +39,194 @@ send_message() -> void:
     m3.set_text(2, m3.text_value(1))
     m3.set_text(1, m3.text_value(0))
     sync_count = sync_count + 1
-    m3.show_snackbar(m3.tr(rtl, "تم عرض الرسالة بنجاح", "Message displayed"), action_label: m3.tr(rtl, "تراجع", "Undo"))
+    m3.show_snackbar(m3.tr(rtl, "تم تحديث الرسالة المتزامنة بنجاح", "Synced message updated"), action_label: m3.tr(rtl, "تراجع", "Undo"))
 
+# =========================================================================
+# Surface 2: Compact Zero-Dim Cut-Out Mini Floating Window (MiniOverlayActivity)
+# =========================================================================
+build_mini() -> void:
+  if m3.begin_mini_window(rtl: rtl, dark: dark):
+    m3.close_mini()
+  m3.begin_row(gap: 8.0)
+  m3.avatar(icon_cp: m3.IC_BOLT, size: 32.0, online: true)
+  m3.begin_col(gap: 0.0, flex: 1.0)
+  m3.title(m3.tr(rtl, "براق مصغّر • {m3.format_mmss(timer_sec)}", "Buraq Mini • {m3.format_mmss(timer_sec)}"))
+  m3.caption(m3.tr(rtl, "نوافذ نشطة: {m3.surface_count()} • عنصر #{selected_item}", "Active: {m3.surface_count()} • Item #{selected_item}"))
+  m3.end()
+  if m3.icon_button(m3.IC_PLUS, tonal: true):
+    sync_count = sync_count + 1
+  if m3.icon_button(m3.IC_CLOSE):
+    m3.close_mini()
+  m3.end()
+  m3.end()
+
+# =========================================================================
+# Surface 1: Zero-Dim Cut-Out Transparent Floating Sheet (OverlayActivity)
+# =========================================================================
 build_overlay() -> void:
   if m3.begin_overlay_sheet(rtl: rtl, dark: dark):
     m3.close_overlay()
   m3.begin_row(gap: 8.0)
   m3.icon(m3.IC_LAYERS, primary: true)
-  m3.title(m3.tr(rtl, "النافذة الشفافة الحية", "Live Transparent Activity"))
+  m3.title(m3.tr(rtl, "النافذة الشفافة العائمة", "Floating Cut-Out Activity"))
   m3.expand()
   m3.badge(m3.tr(rtl, "تزامن: {sync_count}", "Syncs: {sync_count}"))
   m3.end()
-  m3.body(m3.tr(rtl, "اسحب للأسفل لإغلاق النافذة — النافذة الشفافة تحتكر السحب بالكامل.", "Drag down to dismiss — modal drag is 100% isolated."), muted: true)
+  m3.body(m3.tr(rtl, "نافذة شفافة مقصوصة بدون تظليل خلفي — تتزامن لحظياً مع الشاشة الرئيسة والمصغّرة.", "Zero-dim cut-out Activity synced live with Main & Mini windows."), muted: true)
   m3.divider()
   m3.begin_filled_card(padding: 12.0, gap: 4.0)
-  m3.caption(m3.tr(rtl, "آخر رسالة متزامنة:", "Latest synced message:"))
+  m3.caption(m3.tr(rtl, "النص المتزامن • العنصر #{selected_item}:", "Synced Note • Item #{selected_item}:"))
   m3.body(m3.text_value(1))
   m3.end()
   m3.begin_row(gap: 8.0)
   if m3.filled_button(if timer_on: m3.tr(rtl, "إيقاف", "Pause") else: m3.tr(rtl, "تشغيل", "Start"), icon_cp: if timer_on: m3.IC_PAUSE else: m3.IC_PLAY, flex: 1.0):
     timer_on = not timer_on
     sync_count = sync_count + 1
+  if m3.tonal_button(m3.tr(rtl, "نافذة مصغّرة", "Mini HUD"), icon_cp: m3.IC_SPARKLE, flex: 1.0):
+    m3.open_mini()
+  m3.end()
+  m3.begin_row(gap: 8.0)
   if m3.tonal_button(if dark: m3.tr(rtl, "فاتح", "Light") else: m3.tr(rtl, "داكن", "Dark"), icon_cp: if dark: m3.IC_SUN else: m3.IC_MOON, flex: 1.0):
     dark = not dark
-  m3.end()
-  if m3.outlined_button(m3.tr(rtl, "إغلاق", "Close"), icon_cp: m3.IC_CLOSE):
+  if m3.outlined_button(m3.tr(rtl, "إغلاق", "Close"), icon_cp: m3.IC_CLOSE, flex: 1.0):
     m3.close_overlay()
   m3.end()
+  m3.end()
 
-build_home_tab() -> void:
+# =========================================================================
+# Tab 0: Multi-Line Text Editor (Touch Caret, Selection Handles, Context Menu)
+# =========================================================================
+build_editor_tab() -> void:
   unsafe:
     assets.ensure_image(0, HERO_IMG.asPtr() to Ptr<u8>, HERO_IMG.length)
 
-  # 1. Interactive OutlinedTextField + Context Menu + Message Display Card
   m3.begin_elevated_card(padding: 16.0, gap: 10.0)
   m3.begin_row(gap: 8.0)
   m3.icon(m3.IC_SEND, primary: true)
-  m3.title(m3.tr(rtl, "صندوق النص والرسائل", "Text Input & Messages"))
+  m3.title(m3.tr(rtl, "محرر النصوص متعدد الأسطر", "Multi-Line Text Editor"))
   m3.expand()
-  m3.badge("Context Menu")
+  sel_b = m3.text_sel_len(0)
+  if sel_b > 0:
+    m3.badge(m3.tr(rtl, "محدد: {sel_b}B", "Selected: {sel_b}B"))
+  else:
+    m3.badge(m3.tr(rtl, "المؤشر: {m3.text_cursor(0)}", "Caret: {m3.text_cursor(0)}"))
   m3.end()
 
-  if m3.outlined_text_field(0, label: m3.tr(rtl, "اكتب رسالتك (اضغط مطولاً أو زر القائمة لفتح السياق)", "Type a message (long-press or menu button for Context Menu)"), placeholder: m3.tr(rtl, "أدخل نصاً عربياً أو إنجليزياً...", "Enter Arabic or English text..."), icon_cp: m3.IC_SPARKLE):
-    send_message()
+  m3.multiline_text_field(
+    0,
+    label: m3.tr(rtl, "انقر لوضع المؤشر • نقر مزدوج لتحديد كلمة • اسحب المقابض", "Tap to place caret • Double-tap to select word • Drag handles"),
+    placeholder: m3.tr(rtl, "اكتب عدة أسطر بالعربية أو الإنجليزية...", "Write multiple lines in Arabic or English..."),
+    height: 138.0
+  )
 
   m3.begin_row(gap: 8.0)
-  if m3.filled_button(m3.tr(rtl, "عرض الرسالة", "Show Message"), icon_cp: m3.IC_SEND, flex: 1.3):
+  if m3.filled_button(m3.tr(rtl, "عرض النص", "Apply"), icon_cp: m3.IC_SEND, flex: 1.1):
     send_message()
-  if m3.tonal_button(m3.tr(rtl, "قائمة السياق", "Context Menu"), icon_cp: m3.IC_MENU, flex: 1.0):
+  if m3.tonal_button(m3.tr(rtl, "تحديد تجريبي", "Select Span"), icon_cp: m3.IC_SPARKLE, flex: 1.1):
+    m3.select_text(0, 14, 108)
+    m3.open_text_menu(0)
+  if m3.outlined_button(m3.tr(rtl, "السياق", "Menu"), icon_cp: m3.IC_MENU, flex: 0.8):
     m3.open_text_menu(0)
   m3.end()
 
   m3.begin_outlined_card(padding: 12.0, gap: 4.0)
-  m3.caption(m3.tr(rtl, "الرسالة المعروضة:", "Displayed Message:"))
+  m3.caption(m3.tr(rtl, "النص المتزامن مع النوافذ الشفافة:", "Live Synced Text:"))
   m3.body(m3.text_value(1))
   m3.end()
   m3.end()
 
-  # 2. Focus Session Card with Embedded GPU Asset + CircularProgress + Slider
+  # Multi-Transparent Windows Control Card
   m3.begin_filled_card(padding: 16.0, gap: 10.0)
   m3.begin_row(gap: 8.0)
-  m3.icon(m3.IC_CLOCK, primary: true)
-  m3.title(m3.tr(rtl, "جلسة التركيز والأصول", "Focus Session & Assets"))
+  m3.icon(m3.IC_LAYERS, primary: true)
+  m3.title(m3.tr(rtl, "تعدد النوافذ الشفافة", "Multi-Transparent Windows"))
   m3.expand()
-  m3.badge(if timer_on: m3.tr(rtl, "يعمل", "Active") else: m3.tr(rtl, "متوقف", "Paused"))
+  m3.badge(m3.tr(rtl, "{m3.surface_count()} أسطح نشطة", "{m3.surface_count()} Surfaces"))
   m3.end()
-  m3.image(0, height: if m3.is_compact(): 92.0 else: 108.0, radius: 14.0)
-
-  ratio = 0.18 + (((1500 - timer_sec) to double) / 1500.0) * 0.82
-  pct = (ratio * 100.0 + 0.5) to int
-  m3.begin_row(gap: 14.0)
-  m3.circular_progress(ratio, size: 62.0, label: "{pct}%", slot: 1)
-  m3.begin_col(gap: 2.0, flex: 1.0)
-  m3.headline(m3.format_mmss(timer_sec))
-  m3.caption(m3.tr(rtl, "الهدف اليومي: {(goal_min + 0.5) to int} دقيقة", "Daily Goal: {(goal_min + 0.5) to int} min"))
-  m3.end()
-  m3.end()
-
-  goal_min = m3.slider(m3.tr(rtl, "ضبط الهدف: {(goal_min + 0.5) to int} د", "Target: {(goal_min + 0.5) to int}m"), goal_min, min_v: 15.0, max_v: 180.0, slot: 0)
+  m3.image(0, height: if m3.is_compact(): 82.0 else: 96.0, radius: 14.0)
   m3.begin_row(gap: 8.0)
-  if m3.filled_button(if timer_on: m3.tr(rtl, "إيقاف مؤقت", "Pause") else: m3.tr(rtl, "ابدأ", "Start"), icon_cp: if timer_on: m3.IC_PAUSE else: m3.IC_PLAY, flex: 1.2):
-    timer_on = not timer_on
-  if m3.outlined_button(m3.tr(rtl, "نافذة شفافة", "Overlay"), icon_cp: m3.IC_LAYERS, flex: 1.0):
+  if m3.filled_button(m3.tr(rtl, "نافذة عائمة 1", "Overlay 1"), icon_cp: m3.IC_LAYERS, flex: 1.0):
     m3.open_overlay()
+  if m3.tonal_button(m3.tr(rtl, "مصغّرة 2", "Mini HUD 2"), icon_cp: m3.IC_BOLT, flex: 1.0):
+    m3.open_mini()
   m3.end()
   m3.end()
 
-build_typography_tab() -> void:
-  m3.begin_elevated_card(padding: 16.0, gap: 11.0)
-  m3.title(m3.tr(rtl, "مختبر تخصيص الخطوط (Tajawal)", "Typography Customization Lab"))
-  m3.caption(m3.tr(rtl, "تعديل فوري لتباعد الأحرف والكلمات وارتفاع السطر والوزن والزخرفة", "Live letter spacing, word spacing, line height, weight & decoration"))
-  m3.divider()
+# =========================================================================
+# Tab 1: Virtualized ListView.builder (100,000 Items in O(visible) Nodes!)
+# =========================================================================
+build_virtual_list_tab() -> void:
+  first_i = m3.visible_start(5)
+  end_i   = m3.visible_end(5)
+  vis_cnt = end_i - first_i
+  top_i   = m3.list_top_index(5) + 1
 
-  m3.begin_outlined_card(padding: 14.0, gap: 8.0)
-  m3.label(m3.tr(rtl, "براق Material 3 • خط تجوّل النقي 100% يدعم التباعد المخصص!", "Buraq Material 3 • Pure Tajawal with Custom Tracking!"),
-           size: 16.5, weight: font_wt, letter_spacing: letter_sp, word_spacing: word_sp, line_height: line_h, decoration: font_dec)
-  m3.label("Tajawal Typography • 1234567890 • Material 3",
-           size: 14.0, muted: true, weight: font_wt, letter_spacing: letter_sp, word_spacing: word_sp, line_height: line_h, decoration: font_dec)
+  m3.begin_elevated_card(padding: 14.0, gap: 8.0)
+  m3.begin_row(gap: 8.0)
+  m3.icon(m3.IC_TASKS, primary: true)
+  m3.title(m3.tr(rtl, "قائمة افتراضية: 100,000 عنصر", "Virtualized 100,000-Item List"))
+  m3.expand()
+  m3.badge(m3.tr(rtl, "مرئي: {vis_cnt} فقط", "Built: {vis_cnt}"))
+  m3.end()
+  m3.caption(m3.tr(rtl, "الموضع الحالي: #{top_i} / 100,000 • عقد الشجرة الحية: {m3.tree_node_count()} • اسحب شريط التمرير السريع", "At #{top_i} / 100,000 • Live Arena Nodes: {m3.tree_node_count()} • Drag Fast-Scroll Thumb"))
+  m3.begin_row(gap: 6.0)
+  if m3.tonal_button("#1", flex: 1.0): m3.list_jump(5, 0)
+  if m3.tonal_button("#50,000", flex: 1.0): m3.list_jump(5, 49999)
+  if m3.tonal_button("#100,000", flex: 1.0): m3.list_jump(5, 99999)
+  m3.end()
   m3.end()
 
+  m3.begin_list_view(count: 100000, item_height: 68.0, gap: 8.0, slot: 5)
+  var i = m3.visible_start(5)
+  lim = m3.visible_end(5)
+  while i < lim:
+    num = i + 1
+    rem = i % 4
+    ic = if rem == 0: m3.IC_BOLT else: (if rem == 1: m3.IC_SPARKLE else: (if rem == 2: m3.IC_LAYERS else: m3.IC_STAR))
+    grp = (i / 1000) + 1
+    ttl = m3.tr(rtl, "العنصر #{num} — مجموعة {grp}", "Item #{num} — Group {grp}")
+    sub = m3.tr(rtl, "بناء فوري O(1) بدون تخصيص Heap • انقر للمزامنة", "O(visible) zero-heap row • Tap to sync across windows")
+    if m3.list_tile(ttl, subtitle: sub, icon_cp: ic):
+      selected_item = num
+      sync_count = sync_count + 1
+      m3.show_snackbar(m3.tr(rtl, "تم اختيار العنصر #{num} ومزامنته مع النوافذ", "Selected Item #{num} & synced"), action_label: m3.tr(rtl, "حسناً", "OK"))
+    i = i + 1
+  m3.end()
+
+# =========================================================================
+# Tab 2: Typography Lab & Material Design 3 Widgets
+# =========================================================================
+build_widgets_tab() -> void:
+  m3.begin_elevated_card(padding: 16.0, gap: 10.0)
+  m3.title(m3.tr(rtl, "تخصيص الخطوط (Tajawal)", "Typography Lab"))
+  m3.begin_outlined_card(padding: 12.0, gap: 6.0)
+  m3.label(m3.tr(rtl, "براق v0.9 • خط تجوّل النقي 100% يدعم التباعد والزخرفة", "Buraq v0.9 • Pure Tajawal Custom Tracking & Decoration"),
+           size: 16.0, weight: font_wt, letter_spacing: letter_sp, word_spacing: word_sp, line_height: line_h, decoration: font_dec)
+  m3.end()
   ls_i = ((letter_sp * 10.0) + 0.5) to int
   ws_i = (word_sp + 0.5) to int
-  lh_i = ((line_h * 100.0) + 0.5) to int
-  letter_sp = m3.slider(m3.tr(rtl, "تباعد الأحرف (Letter Spacing): {ls_i}/10 dp", "Letter Spacing: {ls_i}/10 dp"), letter_sp, min_v: 0.0, max_v: 5.0, slot: 2)
-  word_sp   = m3.slider(m3.tr(rtl, "تباعد الكلمات (Word Spacing): {ws_i} dp", "Word Spacing: {ws_i} dp"), word_sp, min_v: 0.0, max_v: 14.0, slot: 3)
-  line_h    = m3.slider(m3.tr(rtl, "ارتفاع السطر (Line Height): {lh_i}%", "Line Height: {lh_i}%"), line_h, min_v: 1.15, max_v: 2.0, slot: 4)
-
+  letter_sp = m3.slider(m3.tr(rtl, "تباعد الأحرف: {ls_i}/10 dp", "Letter Spacing: {ls_i}/10 dp"), letter_sp, min_v: 0.0, max_v: 5.0, slot: 2)
+  word_sp   = m3.slider(m3.tr(rtl, "تباعد الكلمات: {ws_i} dp", "Word Spacing: {ws_i} dp"), word_sp, min_v: 0.0, max_v: 14.0, slot: 3)
   m3.begin_segmented_bar()
   if m3.segment(m3.tr(rtl, "خفيف", "Light"), font_wt == m3.WEIGHT_LIGHT): font_wt = m3.WEIGHT_LIGHT
   if m3.segment(m3.tr(rtl, "متوسط", "Med"), font_wt == m3.WEIGHT_MEDIUM): font_wt = m3.WEIGHT_MEDIUM
   if m3.segment(m3.tr(rtl, "عريض", "Bold"), font_wt == m3.WEIGHT_BOLD): font_wt = m3.WEIGHT_BOLD
   m3.end_segmented_bar()
-
-  m3.begin_wrap(gap: 8.0)
-  if m3.chip(m3.tr(rtl, "عادي", "None"), font_dec == m3.DECOR_NONE): font_dec = m3.DECOR_NONE
-  if m3.chip(m3.tr(rtl, "تسطير سفلي", "Underline"), font_dec == m3.DECOR_UNDERLINE): font_dec = m3.DECOR_UNDERLINE
-  if m3.chip(m3.tr(rtl, "خط بالوسط", "Strike"), font_dec == m3.DECOR_LINE_THROUGH): font_dec = m3.DECOR_LINE_THROUGH
-  m3.end()
   m3.end()
 
-build_widgets_tab() -> void:
   m3.begin_filled_card(padding: 16.0, gap: 10.0)
-  m3.title(m3.tr(rtl, "مكونات Material Design 3", "Material Design 3 Widgets"))
-  if m3.switch_tile(m3.tr(rtl, "تزامن فوري مع النافذة الشفافة", "Live Overlay Sync"), sw_sync, subtitle: m3.tr(rtl, "تحديث فوري مشترك بين الأنشطة", "Shared reactive state across activities")):
-    sw_sync = not sw_sync
-  if m3.switch_tile(m3.tr(rtl, "حركة نابضية للثيم", "Spring Theme Morph"), sw_motion):
-    sw_motion = not sw_motion
-  m3.divider()
-
-  if m3.radio_tile(m3.tr(rtl, "بطاقات مرتفعة (Elevated)", "Elevated Cards"), card_mode == 0): card_mode = 0
-  if m3.radio_tile(m3.tr(rtl, "بطاقات بإطار (Outlined)", "Outlined Cards"), card_mode == 1): card_mode = 1
-  m3.divider()
-
-  if m3.checkbox_tile(m3.tr(rtl, "اختبار خط تجوّل النقي 100%", "Pure OpenType Tajawal Verified"), tasks[0]): tasks[0] = not tasks[0]
-  if m3.checkbox_tile(m3.tr(rtl, "احتكار السحب في النوافذ المنبثقة", "Exclusive Modal Drag Monopoly"), tasks[1]): tasks[1] = not tasks[1]
-  m3.divider()
-
-  if m3.list_tile(m3.tr(rtl, "فتح مربع حوار (AlertDialog)", "Open M3 AlertDialog"), subtitle: m3.tr(rtl, "يحتكر اللمس والسحب بالكامل دون تحريك الخلفية", "Monopolizes touch & scroll above backdrop"), icon_cp: m3.IC_INFO):
-    show_dialog = true
-  if m3.list_tile(m3.tr(rtl, "فتح لوحة سفلية (ModalBottomSheet)", "Open ModalBottomSheet"), subtitle: m3.tr(rtl, "اسحب للأسفل للإغلاق مع عزل تام للخلفية", "Drag down to dismiss with full scroll isolation"), icon_cp: m3.IC_LAYERS):
-    show_sheet = true
-  if m3.list_tile(m3.tr(rtl, "إظهار إشعار Material 3 SnackBar", "Show Material 3 SnackBar"), subtitle: m3.tr(rtl, "شريط بلون عكسي مع زر إجراء (تراجع)", "Inverse-surface floating bar with Undo action"), icon_cp: m3.IC_BELL):
-    m3.show_snackbar(m3.tr(rtl, "تم حفظ التغييرات في براق", "Changes saved in Buraq"), action_label: m3.tr(rtl, "تراجع", "Undo"))
+  m3.title(m3.tr(rtl, "مكونات Material 3", "Material 3 Components"))
+  if m3.switch_tile(m3.tr(rtl, "مزامنة حية عبر 3 نوافذ", "3-Surface Live Sync"), sw_sync): sw_sync = not sw_sync
+  if m3.checkbox_tile(m3.tr(rtl, "محرر متعدد الأسطر مع مقابض التحديد", "Multi-Line Editor + Teardrop Handles"), tasks[0]): tasks[0] = not tasks[0]
+  if m3.checkbox_tile(m3.tr(rtl, "قائمة 100,000 عنصر افتراضية", "Virtualized 100,000-Item ListView"), tasks[1]): tasks[1] = not tasks[1]
+  if m3.list_tile(m3.tr(rtl, "فتح مربع حوار (AlertDialog)", "Open AlertDialog"), icon_cp: m3.IC_INFO): show_dialog = true
+  if m3.list_tile(m3.tr(rtl, "فتح لوحة سفلية (ModalBottomSheet)", "Open ModalBottomSheet"), icon_cp: m3.IC_LAYERS): show_sheet = true
   m3.end()
 
 build() -> void:
+  if m3.is_mini():
+    build_mini()
+    return
   if m3.is_overlay():
     build_overlay()
     return
@@ -195,36 +239,34 @@ build() -> void:
   m3.avatar(icon_cp: m3.IC_BOLT, size: 38.0, online: true)
   m3.begin_col(gap: 0.0, flex: 1.0)
   m3.title(m3.tr(rtl, "براق نبض", "Buraq Pulse"))
-  m3.caption("Material Design 3 • Pure Quds")
+  m3.caption("v0.9 • Editor • 100K List • Multi-Window")
   m3.end()
   if m3.icon_button(if dark: m3.IC_SUN else: m3.IC_MOON, tonal: true): dark = not dark
   if m3.tonal_button(if rtl: "EN" else: "عربي", icon_cp: m3.IC_GLOBE): rtl = not rtl
   m3.end_app_bar()
 
-  m3.begin_scroll(slot: tab)
-  if tab == 0: build_home_tab()
-  else if tab == 1: build_typography_tab()
-  else: build_widgets_tab()
-  m3.end()
+  if tab == 1:
+    build_virtual_list_tab()
+  else:
+    m3.begin_scroll(slot: tab)
+    if tab == 0: build_editor_tab()
+    else: build_widgets_tab()
+    m3.end()
 
   m3.begin_nav_bar()
-  if m3.nav_destination(m3.tr(rtl, "الرئيسية", "Home"), tab == 0, m3.IC_HOME): tab = 0
-  if m3.nav_destination(m3.tr(rtl, "الخطوط", "Fonts"), tab == 1, m3.IC_SPARKLE): tab = 1
-  if m3.nav_destination(m3.tr(rtl, "المكونات", "Widgets"), tab == 2, m3.IC_PALETTE, badge_dot: true): tab = 2
-  if m3.nav_destination(m3.tr(rtl, "الشفافة", "Overlay"), m3.overlay_is_open(), m3.IC_LAYERS): m3.open_overlay()
+  if m3.nav_destination(m3.tr(rtl, "المحرر", "Editor"), tab == 0, m3.IC_HOME): tab = 0
+  if m3.nav_destination(m3.tr(rtl, "100K قائمة", "100K List"), tab == 1, m3.IC_TASKS, badge_dot: true): tab = 1
+  if m3.nav_destination(m3.tr(rtl, "المكونات", "Widgets"), tab == 2, m3.IC_PALETTE): tab = 2
+  if m3.nav_destination(m3.tr(rtl, "العائمة", "Float"), m3.overlay_is_open() or m3.mini_is_open(), m3.IC_LAYERS): m3.open_overlay()
   m3.end_nav_bar()
 
   m3.end_body()
 
   if show_dialog:
     if m3.begin_alert_dialog(): show_dialog = false
-    m3.begin_row(gap: 8.0)
-    m3.icon(m3.IC_SPARKLE, primary: true)
     m3.title(m3.tr(rtl, "حوار Material 3", "Material 3 Dialog"))
-    m3.end()
-    m3.body(m3.tr(rtl, "هذه النافذة المنبثقة تحتكر اللمس والسحب بالكامل، فلا تتحرك القائمة خلفها أبداً عند السحب.", "This modal dialog completely isolates touch and drag events so the scroll list behind never moves."), muted: true)
+    m3.body(m3.tr(rtl, "يحتكر اللمس والسحب بالكامل دون تحريك الخلفية.", "Completely isolates touch & scroll above backdrop."), muted: true)
     m3.begin_row(gap: 8.0, main_align: m3.MAIN_END)
-    if m3.text_button(m3.tr(rtl, "إلغاء", "Cancel")): show_dialog = false
     if m3.filled_button(m3.tr(rtl, "حسناً", "Done"), icon_cp: m3.IC_CHECK): show_dialog = false
     m3.end()
     m3.end()
@@ -232,13 +274,8 @@ build() -> void:
   if show_sheet:
     if m3.begin_modal_bottom_sheet(): show_sheet = false
     m3.title(m3.tr(rtl, "لوحة سفلية (ModalBottomSheet)", "Material 3 ModalBottomSheet"))
-    m3.body(m3.tr(rtl, "اسحب اللوحة للأسفل لإغلاقها — السحب معزول تماماً عن الشاشة الخلفية.", "Drag down to dismiss — scrolling underneath is completely blocked."), muted: true)
-    m3.divider()
-    if m3.tonal_button(m3.tr(rtl, "إظهار SnackBar", "Trigger SnackBar"), icon_cp: m3.IC_BELL):
-      show_sheet = false
-      m3.show_snackbar(m3.tr(rtl, "تم التنفيذ من اللوحة السفلية", "Triggered from ModalBottomSheet"), action_label: m3.tr(rtl, "حسناً", "OK"))
-    if m3.outlined_button(m3.tr(rtl, "إغلاق اللوحة", "Dismiss Sheet"), icon_cp: m3.IC_CLOSE):
-      show_sheet = false
+    m3.body(m3.tr(rtl, "اسحب اللوحة للأسفل لإغلاقها — السحب معزول تماماً عن الخلفية.", "Drag down to dismiss — scrolling underneath is completely blocked."), muted: true)
+    if m3.outlined_button(m3.tr(rtl, "إغلاق", "Dismiss"), icon_cp: m3.IC_CLOSE): show_sheet = false
     m3.end()
 
   m3.end()
@@ -246,8 +283,17 @@ build() -> void:
 @export("buraq_entry")
 public buraq_entry() -> void:
   m3.set_overlay_activity("org.quds.buraq.pulse.OverlayActivity")
-  m3.set_text(0, "أهلاً بك في براق Material 3!")
-  m3.set_text(1, "مرحباً من براق Material 3 — يدعم العربية والإنجليزية وقائمة السياق!")
+  m3.set_mini_activity("org.quds.buraq.pulse.MiniOverlayActivity")
+  m3.set_text(0, "مرحباً بك في محرر براق متعدد الأسطر!\nيدعم المؤشر باللمس وتحديد الكلمات بسحب المقابض.\nBuraq Pure Quds • Arabic + English BiDi!")
+  m3.set_text(1, "تزامن فوري عبر 3 نوافذ مستقلة بدون تظليل خلفي!")
+  tab = m3.env_int("BURAQ_TAB", 0)
+  if m3.env_int("BURAQ_DARK", 0) == 1: dark = true
+  if m3.env_int("BURAQ_SELECT", 0) == 1:
+    m3.select_text(0, 14, 108)
+    m3.open_text_menu(0)
+  jmp = m3.env_int("BURAQ_JUMP", 0)
+  if jmp > 0:
+    m3.list_jump(5, jmp)
   unsafe:
     m3.run("Buraq Pulse • براق نبض", on_build: fn_ptr(build), on_tick: fn_ptr(tick))
 

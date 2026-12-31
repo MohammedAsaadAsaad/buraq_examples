@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">براق نبض • Buraq Pulse</string>
     <string name="overlay_name">براق عائم • Floating</string>
+    <string name="mini_name">براق مصغّر • Mini</string>
 </resources>

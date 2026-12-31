@@ -24,14 +24,17 @@ echo "==> [3/4] Building WebAssembly (wasm32) browser module..."
 "$QUDS_BIN" build src/main.quds --release --no-cache --no-main --target wasm32 -o platforms/web/buraq_pulse.wasm
 cp platforms/web/buraq_pulse.wasm dist/buraq_pulse.wasm
 
-echo "==> [4/4] Building Android Dual-Activity (MainActivity + Transparent OverlayActivity) 16 KB-Aligned APK..."
+echo "==> [4/4] Building Android Triple-Activity (Main + Overlay + MiniOverlay) 16 KB-Aligned APK..."
 "$QUDS_BIN" build src/main.quds --release --no-cache --shared --target android-aarch64 -o build_apk/lib/arm64-v8a/libburaq_pulse.so
 "$QUDS_BIN" build src/main.quds --release --no-cache --shared --target android-x86_64  -o build_apk/lib/x86_64/libburaq_pulse.so
 
-# Compile thin NativeActivity manifest bindings (MainActivity + translucent OverlayActivity) -> classes.dex
+rm -rf build_apk/classes/* build_apk/dex/* build_apk/unaligned.apk build_apk/aligned.apk
+
+# Compile thin NativeActivity manifest bindings (Main + Overlay + MiniOverlay) -> classes.dex
 javac --release 8 -cp "$ANDROID_JAR" -d build_apk/classes \
   platforms/android/java/org/quds/buraq/pulse/MainActivity.java \
-  platforms/android/java/org/quds/buraq/pulse/OverlayActivity.java
+  platforms/android/java/org/quds/buraq/pulse/OverlayActivity.java \
+  platforms/android/java/org/quds/buraq/pulse/MiniOverlayActivity.java
 
 "$BUILD_TOOLS/d8" --min-api 24 --lib "$ANDROID_JAR" --output build_apk/dex \
   build_apk/classes/org/quds/buraq/pulse/*.class
