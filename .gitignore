@@ -1,0 +1,6 @@
+.quds_cache/
+**/dist/
+**/build_apk/
+*.gen.c
+*.o
+*.tmp

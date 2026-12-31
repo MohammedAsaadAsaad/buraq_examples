@@ -1,0 +1,8 @@
+[package]
+name = "buraq_pulse"
+version = "1.0.0"
+edition = "2026"
+description = "Buraq Pulse — Complete Multi-Activity Cross-Platform Productivity & Focus App (Tajawal Font, Smooth Dark/Light Morph, Transparent Activity Sync)"
+
+[dependencies]
+buraq = { path = "../../../buraq/packages/buraq" }
