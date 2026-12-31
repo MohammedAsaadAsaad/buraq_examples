@@ -1,0 +1,9 @@
+[package]
+name = "macos_studio"
+version = "0.1.0"
+edition = "2026"
+description = "macOS Sonoma Desktop App built with buraq_macos"
+
+[dependencies]
+buraq = { path = "../../../buraq/packages/buraq" }
+buraq_macos = { path = "../../../buraq/packages/buraq_macos" }

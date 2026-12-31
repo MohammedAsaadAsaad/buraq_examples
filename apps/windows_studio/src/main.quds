@@ -1,0 +1,111 @@
+# Windows Studio — Authentic Windows 11 Fluent / Mica Desktop App using buraq_windows
+
+use buraq as ui
+use buraq_windows as win
+
+static var is_dark: bool  = false
+static var is_rtl: bool   = true
+static var nav: int       = 0
+static var vol: double    = 64.0
+static var sw_mica: bool  = true
+static var sw_hdr: bool   = false
+static var sw_night: bool = true
+static var power_mode: int = 1
+
+t(ar: String, en: String) -> String = if is_rtl: ar else: en
+
+build() -> void:
+  win.begin_window(t("الإعدادات • استوديو ويندوز 11", "Settings • Windows 11 Studio"), rtl: is_rtl, dark: is_dark)
+
+  # Authentic Windows 11 NavigationView Left Pane
+  win.begin_nav_pane(width: 252.0)
+  ui.begin_row(gap: 10.0)
+  ui.avatar("م", size: 42.0, bg: ui.theme().primary, fg: ui.theme().primary_text, online: true)
+  ui.begin_col(gap: 1.0, flex: 1.0)
+  ui.label(t("محطة قدس الاحترافية", "Quds Workstation"), size: 14.5, weight: ui.WEIGHT_BOLD)
+  ui.label("buraq_windows • Fluent", size: 12.0, muted: true)
+  ui.end()
+  ui.end()
+  ui.gap(8.0)
+
+  if win.nav_item(t("النظام", "System"), nav == 0, ui.IC_HOME): nav = 0
+  if win.nav_item(t("الشاشة والرسومات", "Display & GPU"), nav == 1, ui.IC_LAYERS): nav = 1
+  if win.nav_item(t("التخصيص والألوان", "Personalization"), nav == 2, ui.IC_PALETTE): nav = 2
+  if win.nav_item(t("الإشعارات والتركيز", "Notifications"), nav == 3, ui.IC_BELL): nav = 3
+  if win.nav_item(t("التطبيقات والمهام", "Apps & Tasks"), nav == 4, ui.IC_TASKS): nav = 4
+  if win.nav_item(t("التحديث والأمان", "Windows Update"), nav == 5, ui.IC_SETTINGS): nav = 5
+  ui.expand()
+  ui.begin_row(gap: 6.0)
+  if win.default_button(if is_dark: t("فاتح", "Light") else: t("داكن", "Dark"), icon_cp: if is_dark: ui.IC_SUN else: ui.IC_MOON):
+    is_dark = not is_dark
+  if win.default_button(if is_rtl: "EN" else: "عربي", icon_cp: ui.IC_GLOBE):
+    is_rtl = not is_rtl
+  ui.end()
+  win.end_nav_pane()
+
+  # Authentic Windows 11 Fluent Content Frame
+  win.begin_content_frame()
+  ui.begin_row(gap: 12.0)
+  ui.begin_col(gap: 2.0, flex: 1.0)
+  ui.label(t("النظام • إعدادات ويندوز 11", "System • Windows 11 Fluent"), size: 24.0, weight: ui.WEIGHT_BOLD)
+  ui.label(t("مكونات Fluent Design 2 على سطح Mica بحواف 6dp وظلال هادئة عبر buraq_windows.",
+             "Authentic Fluent Design 2 controls on Mica surface with crisp 6dp strokes via buraq_windows."), size: 13.0, muted: true)
+  ui.end()
+  if win.accent_button(t("فحص التحديثات", "Check for updates"), icon_cp: ui.IC_REFRESH):
+    vol = 80.0
+  ui.end()
+
+  # Fluent InfoBar
+  win.info_bar(t("النظام محدّث ويعمل بتسريع GPU الكامل", "System is up to date with GPU acceleration"),
+               t("حزمة buraq_windows منفصلة 100% ومكتوبة بالكامل بلغة قدس النقية.", "buraq_windows is a standalone pure-Quds Fluent Design package."),
+               icon_cp: ui.IC_INFO)
+
+  ui.begin_scroll(padding: 0.0, gap: 10.0, flex: 1.0, slot: 0)
+
+  # Fluent SettingsCard 1: Display & Sound
+  win.begin_settings_card(padding: 16.0, gap: 10.0)
+  if ui.switch_tile(t("تأثير شفافية Mica للخلفية", "Mica Surface Transparency"), sw_mica, subtitle: t("تلوين هادئ ينسجم مع خلفية سطح المكتب", "Subtle desktop-tinted surface hierarchy")):
+    sw_mica = not sw_mica
+  ui.line()
+  if ui.switch_tile(t("الضوء الليلي المريح للعين", "Night Light"), sw_night, subtitle: t("تقليل الضوء الأزرق تلقائياً في المساء", "Warm display colors automatically at night")):
+    sw_night = not sw_night
+  ui.line()
+  if ui.switch_tile(t("النطاق الديناميكي العالي (HDR)", "Use HDR"), sw_hdr):
+    sw_hdr = not sw_hdr
+  win.end_settings_card()
+
+  # Fluent SettingsCard 2: Slider & Power Mode
+  win.begin_settings_card(padding: 16.0, gap: 10.0)
+  ui.begin_row(gap: 14.0)
+  ui.circular_progress(vol / 100.0, size: 54.0, stroke: 5.5, color: ui.theme().primary, label: "{(vol + 0.5) to int}%", slot: 0)
+  ui.begin_col(gap: 4.0, flex: 1.0)
+  vol = ui.slider(t("مستوى الصوت الرئيسي: {(vol + 0.5) to int}%", "Master Volume: {(vol + 0.5) to int}%"), vol, min_v: 0.0, max_v: 100.0, slot: 0, color: ui.theme().primary)
+  ui.end()
+  ui.end()
+  ui.line()
+  ui.label(t("وضع الطاقة والأداء:", "Power Mode:"), size: 13.5, weight: ui.WEIGHT_BOLD)
+  ui.begin_row(gap: 8.0)
+  if ui.filter_chip(t("توفير الطاقة", "Power Efficiency"), power_mode == 0): power_mode = 0
+  if ui.filter_chip(t("متوازن (موصى به)", "Balanced"), power_mode == 1): power_mode = 1
+  if ui.filter_chip(t("أقصى أداء", "Best Performance"), power_mode == 2): power_mode = 2
+  ui.end()
+  win.end_settings_card()
+
+  # Fluent Navigation ListTile
+  win.begin_settings_card(padding: 10.0, gap: 6.0)
+  ui.list_tile(t("التخزين وإدارة الأقراص", "Storage & Disks"), subtitle: t("المساحة المتوفرة: 412 GB • سليم", "412 GB available • Healthy"), icon_cp: ui.IC_LAYERS, box: ui.style(border_width: 0.0))
+  win.end_settings_card()
+
+  ui.end()
+  win.end_content_frame()
+  win.end_window()
+
+@export("buraq_entry")
+public buraq_entry() -> void:
+  is_dark = ui.env_int("BURAQ_DARK", 0) == 1
+  is_rtl  = ui.env_int("BURAQ_RTL", 1) == 1
+  unsafe:
+    ui.app_run("Windows 11 Studio • buraq_windows", on_build: fn_ptr(build), width: 1180, height: 740)
+
+main():
+  buraq_entry()

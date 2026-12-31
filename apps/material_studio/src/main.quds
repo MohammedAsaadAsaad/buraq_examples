@@ -1,0 +1,94 @@
+# Material Studio — Authentic Material Design 3 App using buraq_material
+
+use buraq as ui
+use buraq_material as m3
+
+static var is_dark: bool = false
+static var is_rtl: bool  = true
+static var tab: int      = 0
+static var filter: int   = 0
+static var focus_v: double = 68.0
+static var sw_sync: bool = true
+static var tasks: [bool; 3] = [true, true, false]
+
+t(ar: String, en: String) -> String = if is_rtl: ar else: en
+
+build() -> void:
+  m3.begin_scaffold(rtl: is_rtl, dark: is_dark)
+
+  # Material 3 Top App Bar
+  m3.begin_app_bar()
+  ui.avatar(icon_cp: ui.IC_SPARKLE, size: 38.0, bg: ui.theme().primary, fg: ui.theme().primary_text)
+  ui.begin_col(gap: 1.0, flex: 1.0)
+  ui.label(t("استوديو ماتيريال", "Material Studio"), size: 20.0, weight: ui.WEIGHT_BOLD)
+  ui.label(t("تصميم Material Design 3 • حزمة buraq_material", "Material Design 3 • buraq_material"), size: 12.0, muted: true)
+  ui.end()
+  if ui.icon_btn(if is_dark: ui.IC_SUN else: ui.IC_MOON, size: 40.0, variant: ui.BTN_GHOST):
+    is_dark = not is_dark
+  if ui.icon_btn(ui.IC_GLOBE, size: 40.0, variant: ui.BTN_GHOST):
+    is_rtl = not is_rtl
+  m3.end_app_bar()
+
+  ui.begin_scroll(padding: 2.0, gap: 12.0, flex: 1.0, slot: 0)
+
+  # M3 Tonal Hero Card
+  m3.begin_card(elevated: true, padding: 18.0, gap: 12.0)
+  ui.begin_row(gap: 12.0)
+  ui.circular_progress(focus_v / 100.0, size: 62.0, stroke: 6.0, color: ui.theme().primary, label: "{(focus_v + 0.5) to int}%", slot: 0)
+  ui.begin_col(gap: 3.0, flex: 1.0)
+  ui.label(t("الإنتاجية اليومية", "Daily Productivity"), size: 18.0, weight: ui.WEIGHT_BOLD)
+  ui.label(t("ألوان متناغمة Material You وحواف دائرية 24dp بدون ظلال مبالغ فيها.",
+             "Harmonious Material You tonal surfaces with 24dp rounded cards and crisp elevation."), size: 13.0, muted: true)
+  ui.end()
+  ui.end()
+
+  focus_v = ui.slider(t("مستوى التركيز: {(focus_v + 0.5) to int}%", "Focus Target: {(focus_v + 0.5) to int}%"), focus_v, min_v: 10.0, max_v: 100.0, slot: 0, color: ui.theme().primary)
+
+  ui.begin_row(gap: 8.0)
+  if m3.filled_button(t("جلسة جديدة", "New Session"), icon_cp: ui.IC_PLAY, flex: 1.1):
+    focus_v = 85.0
+  if m3.tonal_button(t("تصدير", "Export"), icon_cp: ui.IC_SEND, flex: 0.9):
+    tab = 1
+  ui.end()
+  m3.end()
+
+  # M3 Filter Chips Row
+  ui.begin_wrap(gap: 8.0, run_gap: 8.0)
+  if m3.chip(t("الكل", "All"), filter == 0): filter = 0
+  if m3.chip(t("المهام", "Tasks"), filter == 1, icon_cp: ui.IC_TASKS): filter = 1
+  if m3.chip(t("التنبيهات", "Alerts"), filter == 2, icon_cp: ui.IC_BELL): filter = 2
+  ui.end()
+
+  # M3 Outlined Tasks & Settings Card
+  m3.begin_card(elevated: false, padding: 16.0, gap: 10.0)
+  ui.label(t("قائمة المهام السريعة", "Quick Action List"), size: 16.5, weight: ui.WEIGHT_BOLD)
+  if ui.check_tile(t("بطاقات Material 3 متناغمة اللّون", "Material 3 Tonal Container Cards"), tasks[0]): tasks[0] = not tasks[0]
+  if ui.check_tile(t("أزرار كبسولية (Filled / Tonal / Outlined)", "Pill-Shaped Filled & Tonal Buttons"), tasks[1]): tasks[1] = not tasks[1]
+  if ui.check_tile(t("زر عائم مربع منحني (Squircle FAB)", "Expressive Squircle Floating Action Button"), tasks[2]): tasks[2] = not tasks[2]
+  ui.line()
+  if ui.switch_tile(t("تفعيل الألوان الديناميكية", "Dynamic Tonal Palette"), sw_sync): sw_sync = not sw_sync
+  m3.end()
+  ui.end()
+
+  # Material 3 Pill Navigation Bar
+  m3.begin_nav_bar()
+  if m3.nav_destination(t("الرئيسية", "Home"), tab == 0, ui.IC_HOME): tab = 0
+  if m3.nav_destination(t("المهام", "Tasks"), tab == 1, ui.IC_TASKS, badge_dot: true): tab = 1
+  if m3.nav_destination(t("المظهر", "Theme"), tab == 2, ui.IC_PALETTE): tab = 2
+  if m3.nav_destination(t("الإعدادات", "Settings"), tab == 3, ui.IC_SETTINGS): tab = 3
+  m3.end_nav_bar()
+
+  m3.end_body()
+  if m3.fab(ui.IC_PLUS):
+    focus_v = if focus_v >= 95.0: 50.0 else: (focus_v + 10.0)
+  m3.end()
+
+@export("buraq_entry")
+public buraq_entry() -> void:
+  is_dark = ui.env_int("BURAQ_DARK", 0) == 1
+  is_rtl  = ui.env_int("BURAQ_RTL", 1) == 1
+  unsafe:
+    ui.app_run("Material Studio • buraq_material", on_build: fn_ptr(build), width: 420, height: 860)
+
+main():
+  buraq_entry()

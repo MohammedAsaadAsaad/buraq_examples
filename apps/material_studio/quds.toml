@@ -1,0 +1,9 @@
+[package]
+name = "material_studio"
+version = "0.1.0"
+edition = "2026"
+description = "Material Design 3 Android App built with buraq_material"
+
+[dependencies]
+buraq = { path = "../../../buraq/packages/buraq" }
+buraq_material = { path = "../../../buraq/packages/buraq_material" }

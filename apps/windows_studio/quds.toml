@@ -1,0 +1,9 @@
+[package]
+name = "windows_studio"
+version = "0.1.0"
+edition = "2026"
+description = "Windows 11 Fluent Desktop App built with buraq_windows"
+
+[dependencies]
+buraq = { path = "../../../buraq/packages/buraq" }
+buraq_windows = { path = "../../../buraq/packages/buraq_windows" }

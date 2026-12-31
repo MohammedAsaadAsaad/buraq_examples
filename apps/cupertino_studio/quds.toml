@@ -1,0 +1,9 @@
+[package]
+name = "cupertino_studio"
+version = "0.1.0"
+edition = "2026"
+description = "Cupertino (iOS) App built with buraq_cupertino"
+
+[dependencies]
+buraq = { path = "../../../buraq/packages/buraq" }
+buraq_cupertino = { path = "../../../buraq/packages/buraq_cupertino" }

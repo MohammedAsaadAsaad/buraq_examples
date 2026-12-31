@@ -1,0 +1,95 @@
+# macOS Studio — Authentic macOS Sonoma Desktop App using buraq_macos
+
+use buraq as ui
+use buraq_macos as mac
+
+static var is_dark: bool  = false
+static var is_rtl: bool   = true
+static var page: int      = 0
+static var gpu_pct: double = 72.0
+static var sw_metal: bool = true
+static var sw_trans: bool = true
+static var sw_sync: bool  = true
+static var quality: int   = 0
+
+t(ar: String, en: String) -> String = if is_rtl: ar else: en
+
+build() -> void:
+  mac.begin_window(rtl: is_rtl, dark: is_dark)
+
+  # Authentic macOS Frosted Translucent Sidebar + Traffic Lights
+  mac.begin_sidebar(width: 236.0)
+  mac.sidebar_section(t("مساحة العمل", "WORKSPACE"))
+  if mac.sidebar_item(t("نظرة عامة", "Overview"), page == 0, ui.IC_HOME): page = 0
+  if mac.sidebar_item(t("المشاريع النشطة", "Projects"), page == 1, ui.IC_LAYERS): page = 1
+  if mac.sidebar_item(t("المهام والتنبيهات", "Tasks"), page == 2, ui.IC_TASKS): page = 2
+
+  mac.sidebar_section(t("النظام والأداء", "SYSTEM"))
+  if mac.sidebar_item(t("تفضيلات العرض", "Display"), page == 3, ui.IC_PALETTE): page = 3
+  if mac.sidebar_item(t("الإعدادات المتقدمة", "Preferences"), page == 4, ui.IC_SETTINGS): page = 4
+  ui.expand()
+  ui.line()
+  ui.begin_row(gap: 8.0)
+  ui.avatar("B", size: 30.0, bg: ui.theme().primary, fg: ui.rgb(255, 255, 255), online: true)
+  ui.begin_col(gap: 0.0, flex: 1.0)
+  ui.label(t("براق macOS", "Buraq macOS"), size: 13.0, weight: ui.WEIGHT_BOLD)
+  ui.label("buraq_macos", size: 11.0, muted: true)
+  ui.end()
+  ui.end()
+  mac.end_sidebar()
+
+  # Main Content Area + Unified macOS Toolbar
+  mac.begin_content()
+  mac.begin_toolbar(t("استوديو ماك • Sonoma", "macOS Studio • Sonoma"), subtitle: t("واجهة سطح مكتب أصلية بحزمة buraq_macos", "Desktop Sidebar & Toolbar • buraq_macos"))
+  if mac.push_button(if is_dark: t("الوضع الفاتح", "Light Mode") else: t("الوضع الداكن", "Dark Mode"), is_default: false, icon_cp: if is_dark: ui.IC_SUN else: ui.IC_MOON):
+    is_dark = not is_dark
+  if mac.push_button(if is_rtl: "English" else: "العربية", is_default: false, icon_cp: ui.IC_GLOBE):
+    is_rtl = not is_rtl
+  if mac.push_button(t("تطبيق التغييرات", "Apply Changes"), is_default: true, icon_cp: ui.IC_CHECK):
+    gpu_pct = 86.0
+  mac.end_toolbar()
+
+  ui.begin_scroll(padding: 18.0, gap: 14.0, flex: 1.0, slot: 0)
+  ui.begin_row(gap: 14.0, cross_align: ui.CROSS_STRETCH)
+
+  # Left GroupBox: GPU & Performance Metrics
+  mac.begin_group_box(title: t("أداء محرك الرسومات", "Graphics Engine Performance"), flex: 1.1)
+  ui.begin_row(gap: 14.0)
+  ui.circular_progress(gpu_pct / 100.0, size: 68.0, stroke: 6.0, color: ui.theme().primary, label: "{(gpu_pct + 0.5) to int}%", slot: 0)
+  ui.begin_col(gap: 3.0, flex: 1.0)
+  ui.label(t("تصيير 120 إطار/ثانية", "120 FPS Accelerated Rendering"), size: 16.5, weight: ui.WEIGHT_BOLD)
+  ui.label(t("أدوات سطح مكتب مضغوطة بحواف 6dp، شريط جانبي شفاف، وأزرار تحكم النافذة الثلاثية.",
+             "Compact 6dp desktop controls, frosted sidebar chrome, and authentic macOS traffic lights."), size: 12.5, muted: true)
+  ui.end()
+  ui.end()
+  gpu_pct = ui.slider(t("سقف التحديث: {(gpu_pct + 0.5) to int}%", "Refresh Budget: {(gpu_pct + 0.5) to int}%"), gpu_pct, min_v: 20.0, max_v: 100.0, slot: 0, color: ui.theme().primary)
+  ui.line()
+  if ui.switch_tile(t("تسريع البطاقة الرسومية", "Hardware Acceleration"), sw_metal): sw_metal = not sw_metal
+  if ui.switch_tile(t("شفافية الشريط الجانبي", "Sidebar Translucency"), sw_trans): sw_trans = not sw_trans
+  if ui.switch_tile(t("مزامنة التفضيلات السحابية", "Continuity Live Sync"), sw_sync): sw_sync = not sw_sync
+  mac.end_group_box()
+
+  # Right GroupBox: macOS Inspector
+  mac.begin_group_box(title: t("مُفحّص المظهر (Inspector)", "Appearance Inspector"), flex: 0.9)
+  ui.label(t("جودة عرض الخطوط (Tajawal):", "Typography Rendering:"), size: 13.5, weight: ui.WEIGHT_BOLD)
+  if ui.radio_tile(t("فائق الدقة (Retina 2x)", "Retina HiDPI Crisp"), quality == 0): quality = 0
+  if ui.radio_tile(t("قياسي متوازن (1x)", "Standard Balanced"), quality == 1): quality = 1
+  ui.line()
+  ui.list_tile(t("الاختصارات ولوحة المفاتيح", "Keyboard Shortcuts"), subtitle: t("تخصيص أوامر النظام", "Customize workspace bindings"), icon_cp: ui.IC_SLIDERS)
+  ui.list_tile(t("ملفات الخطوط المثبتة", "Installed Font Families"), subtitle: "Tajawal • Arabic + Latin", icon_cp: ui.IC_STAR)
+  mac.end_group_box()
+
+  ui.end()
+  ui.end()
+  mac.end_content()
+  mac.end_window()
+
+@export("buraq_entry")
+public buraq_entry() -> void:
+  is_dark = ui.env_int("BURAQ_DARK", 0) == 1
+  is_rtl  = ui.env_int("BURAQ_RTL", 1) == 1
+  unsafe:
+    ui.app_run("macOS Studio • buraq_macos", on_build: fn_ptr(build), width: 1180, height: 740)
+
+main():
+  buraq_entry()

@@ -1,0 +1,100 @@
+# Cupertino Studio — Authentic iOS / iPadOS App using buraq_cupertino
+
+use buraq as ui
+use buraq_cupertino as cup
+
+static var is_dark: bool  = false
+static var is_rtl: bool   = true
+static var seg: int       = 0
+static var tab: int       = 0
+static var bright: double = 74.0
+static var sw_dnd: bool   = true
+static var sw_haptic: bool = true
+static var sw_icloud: bool = false
+
+t(ar: String, en: String) -> String = if is_rtl: ar else: en
+
+build() -> void:
+  cup.begin_page_scaffold(rtl: is_rtl, dark: is_dark)
+
+  # Authentic iOS Large Title Navigation Bar
+  cup.begin_nav_bar(t("الإعدادات", "Settings"))
+  if ui.icon_btn(if is_dark: ui.IC_SUN else: ui.IC_MOON, size: 36.0, variant: ui.BTN_GHOST, box: ui.style(fg: ui.theme().primary)):
+    is_dark = not is_dark
+  if ui.text_btn(if is_rtl: "EN" else: "عربي", box: ui.style(fg: ui.theme().primary)):
+    is_rtl = not is_rtl
+  cup.end_nav_bar()
+
+  # iOS Pill Segmented Control
+  cup.begin_segmented()
+  if cup.segment(t("عام", "General"), seg == 0): seg = 0
+  if cup.segment(t("التركيز", "Focus"), seg == 1): seg = 1
+  if cup.segment(t("العرض", "Display"), seg == 2): seg = 2
+  cup.end_segmented()
+
+  ui.begin_scroll(padding: 0.0, gap: 14.0, flex: 1.0, slot: 0)
+
+  # iOS Grouped Profile Banner Section
+  cup.begin_list_section()
+  ui.begin_row(gap: 12.0)
+  ui.avatar("م", size: 52.0, bg: ui.theme().primary, fg: ui.rgb(255, 255, 255), online: true)
+  ui.begin_col(gap: 2.0, flex: 1.0)
+  ui.label(t("حساب براق السحابي", "Buraq Cloud Profile"), size: 17.5, weight: ui.WEIGHT_BOLD)
+  ui.label(t("مزامنة فورية عبر حزمة buraq_cupertino", "iOS Grouped Inset UI • buraq_cupertino"), size: 13.0, muted: true)
+  ui.end()
+  ui.end()
+  cup.end_list_section()
+
+  # iOS Grouped Switches Section (Signature iOS System Green Switches!)
+  cup.begin_list_section(title: t("التفضيلات والتركيز", "PREFERENCES & FOCUS"))
+  if cup.switch_row(t("عدم الإزعاج الذكي", "Smart Do Not Disturb"), sw_dnd, subtitle: t("كتم التنبيهات تلقائياً أثناء جلسات العمل", "Silence notifications automatically during focus")):
+    sw_dnd = not sw_dnd
+  ui.line()
+  if cup.switch_row(t("الاستجابة اللمسية", "Haptic Feedback"), sw_haptic):
+    sw_haptic = not sw_haptic
+  ui.line()
+  if cup.switch_row(t("النسخ الاحتياطي التلقائي", "Automatic Cloud Sync"), sw_icloud):
+    sw_icloud = not sw_icloud
+  cup.end_list_section()
+
+  # iOS Grouped Brightness & Navigation Rows
+  cup.begin_list_section(title: t("الشاشة والسطوع", "DISPLAY & BRIGHTNESS"))
+  bright = ui.slider(t("السطوع: {(bright + 0.5) to int}%", "Brightness: {(bright + 0.5) to int}%"), bright, min_v: 10.0, max_v: 100.0, slot: 0, color: ui.theme().primary)
+  ui.line()
+  if cup.list_tile(t("حجم النص والخطوط", "Text Size & Tajawal"), subtitle: t("متوازن وعالي الدقة", "Crisp HiDPI Scaling"), icon_cp: ui.IC_PALETTE):
+    seg = 2
+  ui.line()
+  if cup.list_tile(t("الإشعارات والأصوات", "Notifications & Sounds"), icon_cp: ui.IC_BELL):
+    seg = 1
+  cup.end_list_section()
+
+  # iOS Filled & Tinted Action Buttons
+  ui.begin_row(gap: 10.0)
+  if cup.button_filled(t("حفظ الإعدادات", "Save Changes"), icon_cp: ui.IC_CHECK, flex: 1.1):
+    sw_icloud = true
+  if cup.button_tinted(t("استعادة", "Reset"), flex: 0.9):
+    bright = 75.0
+  ui.end()
+
+  ui.end()
+
+  # Authentic Flat iOS Tab Bar
+  cup.begin_tab_bar()
+  if cup.tab_item(t("الملخص", "Summary"), tab == 0, ui.IC_STAR): tab = 0
+  if cup.tab_item(t("التركيز", "Focus"), tab == 1, ui.IC_CLOCK): tab = 1
+  if cup.tab_item(t("الإشعارات", "Alerts"), tab == 2, ui.IC_BELL, badge_dot: true): tab = 2
+  if cup.tab_item(t("الإعدادات", "Settings"), tab == 3, ui.IC_SETTINGS): tab = 3
+  cup.end_tab_bar()
+
+  cup.end_body()
+  cup.end()
+
+@export("buraq_entry")
+public buraq_entry() -> void:
+  is_dark = ui.env_int("BURAQ_DARK", 0) == 1
+  is_rtl  = ui.env_int("BURAQ_RTL", 1) == 1
+  unsafe:
+    ui.app_run("Cupertino Studio • buraq_cupertino", on_build: fn_ptr(build), width: 420, height: 860)
+
+main():
+  buraq_entry()
