@@ -1,389 +1,255 @@
-# Buraq Pulse (براق نبض) — Buraq v0.5 Complete Customizable Widget Kit & Multi-Activity Showcase
-# True-SDF Tajawal + 32 Vector Icons • Unicode UAX #9 BiDi • Word Wrapping • Inertial Elastic Scroll
-# Scaffold • AppBar • Avatar • Circular & Linear Progress • Slider • Radio • Switch • ListTile • FAB • Dialog • SnackBar
+# Buraq Pulse (براق نبض) — Clean Material 3 Showcase
+# Complete M3 Widgets • TextField + Context Menu • Typography Customization • Modal Drag Monopoly • Embedded Assets
 
-use buraq as ui
+use buraq_material as m3
 use buraq_assets as assets
 
-# Compile-time embedded visual asset (.bimg -> decoded in pure Quds -> uploaded once to GPU)
-const HERO_BANNER = embed_bytes("../assets/buraq_hero.bimg")
+const HERO_IMG = embed_bytes("../assets/buraq_hero.bimg")
 
-# =========================================================================
-# 1. Shared App State (Real-Time Zero-Latency Sync Across Main & Overlay!)
-# =========================================================================
-static var is_rtl: bool      = true
-static var is_dark: bool     = true
-static var tab: int          = 0
-static var timer_on: bool    = true
-static var timer_sec: int    = 1472
-static var timer_acc: double = 0.0
-static var goal_min: double  = 90.0
-static var filter: int       = 0
-static var preset: int       = 0
-static var sync_count: int   = 3
-static var sw_sync: bool     = true
-static var sw_motion: bool   = true
-static var show_snack: bool  = false
-static var snack_ttl: double = 0.0
-static var show_dlg: bool    = false
-static var tasks: [bool; 5]  = [true, true, false, true, false]
-
-# =========================================================================
-# 2. Tiny Helpers & Live Background Service
-# =========================================================================
-t(ar: String, en: String) -> String = if is_rtl: ar else: en
-
-done_count() -> int:
-  var n = 0
-  for i in 0..<5:
-    if tasks[i]: n = n + 1
-  return n
-
-mmss(sec: int) -> String:
-  m = sec / 60
-  s = sec % 60
-  ms = if m < 10: "0{m}" else: "{m}"
-  ss = if s < 10: "0{s}" else: "{s}"
-  return "{ms}:{ss}"
-
-bump() -> void:
-  sync_count = sync_count + 1
-
-notify() -> void:
-  show_snack = true
-  snack_ttl = 3.5
-
-task_title(i: int) -> String:
-  if i == 0: return t("خط تجوّل (Tajawal) نقي بالكامل عبر OpenType GSUB", "100% Pure OpenType Tajawal Typography")
-  if i == 1: return t("نظام أصول مدمج (buraq_assets) للصور والملفات", "Built-in Embedded Assets (buraq_assets)")
-  if i == 2: return t("تزامن حي ومباشر مع النافذة الشفافة المنفصلة", "Live Real-Time Sync with Transparent Activity")
-  if i == 3: return t("التفاف تلقائي متعدد الأسطر وتمرير مرن بالقصور", "Multi-Line Word Wrapping & Inertial Scroll")
-  return t("مجموعة مكونات متكاملة قابلة للتخصيص بالكامل", "Complete 100% Customizable Widget Catalog")
+static var rtl: bool           = true
+static var dark: bool          = false
+static var tab: int            = 0
+static var timer_on: bool      = true
+static var timer_sec: int      = 1472
+static var timer_acc: double   = 0.0
+static var goal_min: double    = 90.0
+static var sync_count: int     = 3
+static var sw_sync: bool       = true
+static var sw_motion: bool     = true
+static var card_mode: int      = 0
+static var show_dialog: bool   = false
+static var show_sheet: bool    = false
+static var letter_sp: double   = 0.0
+static var word_sp: double     = 0.0
+static var line_h: double      = 1.48
+static var font_wt: int        = 500
+static var font_dec: int       = 0
+static var tasks: [bool; 4]    = [true, true, false, false]
 
 tick(dt: f32) -> void:
-  d = dt to double
   if timer_on:
-    timer_acc = timer_acc + d
+    timer_acc = timer_acc + (dt to double)
     if timer_acc >= 1.0:
       timer_acc = timer_acc - 1.0
       if timer_sec > 0: timer_sec = timer_sec - 1
-      else: timer_on = false
-  if show_snack:
-    snack_ttl = snack_ttl - d
-    if snack_ttl <= 0.0: show_snack = false
 
-# =========================================================================
-# 3. Dashboard Cards (Embedded GPU Image Asset + Icons + CircularProgress!)
-# =========================================================================
-focus_card(flex_v: double) -> void:
-  compact = ui.is_compact()
-  mt = ui.theme_t()
-  ok_fg = ui.color_lerp(ui.rgb(14, 124, 78), ui.rgb(52, 211, 153), mt)
-  warn_fg = ui.color_lerp(ui.rgb(168, 104, 8), ui.rgb(245, 194, 66), mt)
-  hero_style = ui.style(
-    bg: ui.color_lerp(ui.rgb(255, 255, 255), ui.rgb(22, 33, 56), mt),
-    bg2: ui.color_lerp(ui.rgb(240, 246, 255), ui.rgb(15, 24, 42), mt),
-    border_color: ui.color_lerp(ui.rgba(22, 118, 224, 72), ui.rgba(56, 189, 248, 86), mt),
-    border_width: 1.3,
-    radius: 22.0,
-    shadow_blur: 16.0
-  )
-  start_style = ui.style(
-    bg: if timer_on: ui.rgb(234, 152, 24) else: ui.rgb(16, 185, 129),
-    bg2: if timer_on: ui.rgb(202, 118, 12) else: ui.rgb(5, 150, 105),
-    radius: 14.0
-  )
-  goal_int = (goal_min + 0.5) to int
+send_message() -> void:
+  if not m3.text_is_empty(0):
+    m3.set_text(2, m3.text_value(1))
+    m3.set_text(1, m3.text_value(0))
+    sync_count = sync_count + 1
+    m3.show_snackbar(m3.tr(rtl, "تم عرض الرسالة بنجاح", "Message displayed"), action_label: m3.tr(rtl, "تراجع", "Undo"))
+
+build_overlay() -> void:
+  if m3.begin_overlay_sheet(rtl: rtl, dark: dark):
+    m3.close_overlay()
+  m3.begin_row(gap: 8.0)
+  m3.icon(m3.IC_LAYERS, primary: true)
+  m3.title(m3.tr(rtl, "النافذة الشفافة الحية", "Live Transparent Activity"))
+  m3.expand()
+  m3.badge(m3.tr(rtl, "تزامن: {sync_count}", "Syncs: {sync_count}"))
+  m3.end()
+  m3.body(m3.tr(rtl, "اسحب للأسفل لإغلاق النافذة — النافذة الشفافة تحتكر السحب بالكامل.", "Drag down to dismiss — modal drag is 100% isolated."), muted: true)
+  m3.divider()
+  m3.begin_filled_card(padding: 12.0, gap: 4.0)
+  m3.caption(m3.tr(rtl, "آخر رسالة متزامنة:", "Latest synced message:"))
+  m3.body(m3.text_value(1))
+  m3.end()
+  m3.begin_row(gap: 8.0)
+  if m3.filled_button(if timer_on: m3.tr(rtl, "إيقاف", "Pause") else: m3.tr(rtl, "تشغيل", "Start"), icon_cp: if timer_on: m3.IC_PAUSE else: m3.IC_PLAY, flex: 1.0):
+    timer_on = not timer_on
+    sync_count = sync_count + 1
+  if m3.tonal_button(if dark: m3.tr(rtl, "فاتح", "Light") else: m3.tr(rtl, "داكن", "Dark"), icon_cp: if dark: m3.IC_SUN else: m3.IC_MOON, flex: 1.0):
+    dark = not dark
+  m3.end()
+  if m3.outlined_button(m3.tr(rtl, "إغلاق", "Close"), icon_cp: m3.IC_CLOSE):
+    m3.close_overlay()
+  m3.end()
+
+build_home_tab() -> void:
+  unsafe:
+    assets.ensure_image(0, HERO_IMG.asPtr() to Ptr<u8>, HERO_IMG.length)
+
+  # 1. Interactive OutlinedTextField + Context Menu + Message Display Card
+  m3.begin_elevated_card(padding: 16.0, gap: 10.0)
+  m3.begin_row(gap: 8.0)
+  m3.icon(m3.IC_SEND, primary: true)
+  m3.title(m3.tr(rtl, "صندوق النص والرسائل", "Text Input & Messages"))
+  m3.expand()
+  m3.badge("Context Menu")
+  m3.end()
+
+  if m3.outlined_text_field(0, label: m3.tr(rtl, "اكتب رسالتك (اضغط مطولاً أو زر القائمة لفتح السياق)", "Type a message (long-press or menu button for Context Menu)"), placeholder: m3.tr(rtl, "أدخل نصاً عربياً أو إنجليزياً...", "Enter Arabic or English text..."), icon_cp: m3.IC_SPARKLE):
+    send_message()
+
+  m3.begin_row(gap: 8.0)
+  if m3.filled_button(m3.tr(rtl, "عرض الرسالة", "Show Message"), icon_cp: m3.IC_SEND, flex: 1.3):
+    send_message()
+  if m3.tonal_button(m3.tr(rtl, "قائمة السياق", "Context Menu"), icon_cp: m3.IC_MENU, flex: 1.0):
+    m3.open_text_menu(0)
+  m3.end()
+
+  m3.begin_outlined_card(padding: 12.0, gap: 4.0)
+  m3.caption(m3.tr(rtl, "الرسالة المعروضة:", "Displayed Message:"))
+  m3.body(m3.text_value(1))
+  m3.end()
+  m3.end()
+
+  # 2. Focus Session Card with Embedded GPU Asset + CircularProgress + Slider
+  m3.begin_filled_card(padding: 16.0, gap: 10.0)
+  m3.begin_row(gap: 8.0)
+  m3.icon(m3.IC_CLOCK, primary: true)
+  m3.title(m3.tr(rtl, "جلسة التركيز والأصول", "Focus Session & Assets"))
+  m3.expand()
+  m3.badge(if timer_on: m3.tr(rtl, "يعمل", "Active") else: m3.tr(rtl, "متوقف", "Paused"))
+  m3.end()
+  m3.image(0, height: if m3.is_compact(): 92.0 else: 108.0, radius: 14.0)
+
   ratio = 0.18 + (((1500 - timer_sec) to double) / 1500.0) * 0.82
   pct = (ratio * 100.0 + 0.5) to int
+  m3.begin_row(gap: 14.0)
+  m3.circular_progress(ratio, size: 62.0, label: "{pct}%", slot: 1)
+  m3.begin_col(gap: 2.0, flex: 1.0)
+  m3.headline(m3.format_mmss(timer_sec))
+  m3.caption(m3.tr(rtl, "الهدف اليومي: {(goal_min + 0.5) to int} دقيقة", "Daily Goal: {(goal_min + 0.5) to int} min"))
+  m3.end()
+  m3.end()
 
-  # Upload embedded .bimg artwork once per GPU context (zero allocation!)
-  unsafe:
-    assets.ensure_image(0, HERO_BANNER.asPtr() to Ptr<u8>, HERO_BANNER.length)
-
-  ui.begin_card(padding: if compact: 15.0 else: 20.0, gap: 11.0, flex: flex_v, box: hero_style)
-  ui.begin_row(gap: 8.0)
-  ui.icon(ui.IC_CLOCK, size: 20.0, color: ui.color_lerp(ui.rgb(11, 134, 164), ui.rgb(56, 208, 234), mt))
-  ui.label(t("جلسة التركيز", "Focus Session"), size: if compact: 18.0 else: 20.0, weight: ui.WEIGHT_BOLD)
-  ui.expand()
-  ui.pill(if timer_on: t("يعمل الآن", "Running") else: t("متوقف", "Paused"),
-          bg: if timer_on: ui.rgba(16, 185, 129, 34) else: ui.rgba(235, 177, 46, 34),
-          fg: if timer_on: ok_fg else: warn_fg)
-  ui.end()
-
-  # Crisp GPU-Rendered Embedded Image Asset with SDF Rounded Corners!
-  ui.image(0, height: if compact: 94.0 else: 108.0, radius: 14.0, border_width: 1.0)
-
-  # Timer + CircularProgressIndicator Ring
-  ui.begin_row(gap: 14.0)
-  ui.circular_progress(ratio, size: if compact: 62.0 else: 70.0, stroke: 6.5, color: ui.rgb(56, 189, 248), label: "{pct}%", slot: 1)
-  ui.begin_col(gap: 4.0, flex: 1.0)
-  ui.label(mmss(timer_sec), size: if compact: 34.0 else: 40.0, weight: ui.WEIGHT_BOLD)
-  ui.label(t("الهدف اليومي: {goal_int} دقيقة", "Daily Goal: {goal_int} min"), size: 13.5, muted: true)
-  ui.end()
-  ui.end()
-
-  # Interactive Draggable Goal Slider
-  new_goal = ui.slider(t("ضبط الهدف: {goal_int} د", "Target Goal: {goal_int}m"), goal_min, min_v: 15.0, max_v: 180.0, slot: 0)
-  if (new_goal - goal_min) > 0.5 or (goal_min - new_goal) > 0.5:
-    goal_min = new_goal
-    bump()
-
-  ui.begin_row(gap: 8.0)
-  if ui.elevated_btn(if timer_on: t("إيقاف مؤقت", "Pause") else: t("ابدأ الآن", "Start"), flex: 1.3, icon_cp: if timer_on: ui.IC_PAUSE else: ui.IC_PLAY, box: start_style):
+  goal_min = m3.slider(m3.tr(rtl, "ضبط الهدف: {(goal_min + 0.5) to int} د", "Target: {(goal_min + 0.5) to int}m"), goal_min, min_v: 15.0, max_v: 180.0, slot: 0)
+  m3.begin_row(gap: 8.0)
+  if m3.filled_button(if timer_on: m3.tr(rtl, "إيقاف مؤقت", "Pause") else: m3.tr(rtl, "ابدأ", "Start"), icon_cp: if timer_on: m3.IC_PAUSE else: m3.IC_PLAY, flex: 1.2):
     timer_on = not timer_on
-    bump()
-  if ui.outlined_btn(t("إعادة", "Reset"), flex: 0.9, icon_cp: ui.IC_REFRESH):
-    timer_sec = 1500
-    timer_on = false
-    bump()
-    notify()
-  ui.end()
+  if m3.outlined_button(m3.tr(rtl, "نافذة شفافة", "Overlay"), icon_cp: m3.IC_LAYERS, flex: 1.0):
+    m3.open_overlay()
+  m3.end()
+  m3.end()
 
-  # Multi-line wrapped Arabic+English sentence testing BiDi + Word Wrapping!
-  ui.label(t("كل الألوان والانحناءات والأيقونات المتجهية قابلة للتخصيص بالكامل عبر ui.style مع التفاف نصي تلقائي.",
-             "Every color, gradient, border & vector icon is 100% customizable via ui.style with automatic word wrapping."),
-           size: 12.5, muted: true, line_height: 1.45)
-  ui.end()
+build_typography_tab() -> void:
+  m3.begin_elevated_card(padding: 16.0, gap: 11.0)
+  m3.title(m3.tr(rtl, "مختبر تخصيص الخطوط (Tajawal)", "Typography Customization Lab"))
+  m3.caption(m3.tr(rtl, "تعديل فوري لتباعد الأحرف والكلمات وارتفاع السطر والوزن والزخرفة", "Live letter spacing, word spacing, line height, weight & decoration"))
+  m3.divider()
 
-tasks_card(flex_v: double) -> void:
-  compact = ui.is_compact()
-  mt = ui.theme_t()
-  done = done_count()
-  ok_fg = ui.color_lerp(ui.rgb(14, 124, 78), ui.rgb(52, 211, 153), mt)
+  m3.begin_outlined_card(padding: 14.0, gap: 8.0)
+  m3.label(m3.tr(rtl, "براق Material 3 • خط تجوّل النقي 100% يدعم التباعد المخصص!", "Buraq Material 3 • Pure Tajawal with Custom Tracking!"),
+           size: 16.5, weight: font_wt, letter_spacing: letter_sp, word_spacing: word_sp, line_height: line_h, decoration: font_dec)
+  m3.label("Tajawal Typography • 1234567890 • Material 3",
+           size: 14.0, muted: true, weight: font_wt, letter_spacing: letter_sp, word_spacing: word_sp, line_height: line_h, decoration: font_dec)
+  m3.end()
 
-  ui.begin_card(padding: if compact: 15.0 else: 20.0, gap: 10.0, radius: 22.0, flex: flex_v)
-  ui.begin_row(gap: 8.0)
-  ui.icon(ui.IC_TASKS, size: 20.0, color: ok_fg)
-  ui.label(t("المهام المتزامنة", "Live Synced Tasks"), size: if compact: 18.0 else: 20.0, weight: ui.WEIGHT_BOLD)
-  ui.expand()
-  ui.pill("{done * 20}%", bg: ui.rgba(46, 204, 113, 32), fg: ok_fg, icon_cp: ui.IC_CHECK)
-  ui.end()
-  ui.line()
+  ls_i = ((letter_sp * 10.0) + 0.5) to int
+  ws_i = (word_sp + 0.5) to int
+  lh_i = ((line_h * 100.0) + 0.5) to int
+  letter_sp = m3.slider(m3.tr(rtl, "تباعد الأحرف (Letter Spacing): {ls_i}/10 dp", "Letter Spacing: {ls_i}/10 dp"), letter_sp, min_v: 0.0, max_v: 5.0, slot: 2)
+  word_sp   = m3.slider(m3.tr(rtl, "تباعد الكلمات (Word Spacing): {ws_i} dp", "Word Spacing: {ws_i} dp"), word_sp, min_v: 0.0, max_v: 14.0, slot: 3)
+  line_h    = m3.slider(m3.tr(rtl, "ارتفاع السطر (Line Height): {lh_i}%", "Line Height: {lh_i}%"), line_h, min_v: 1.15, max_v: 2.0, slot: 4)
 
-  ui.progress((done to double) / 5.0, color: ui.rgb(46, 204, 113), color2: ui.rgb(34, 184, 207), slot: 2)
-  for i in 0..<3:
-    if ui.check_tile(task_title(i), tasks[i]):
-      tasks[i] = not tasks[i]
-      bump()
+  m3.begin_segmented_bar()
+  if m3.segment(m3.tr(rtl, "خفيف", "Light"), font_wt == m3.WEIGHT_LIGHT): font_wt = m3.WEIGHT_LIGHT
+  if m3.segment(m3.tr(rtl, "متوسط", "Med"), font_wt == m3.WEIGHT_MEDIUM): font_wt = m3.WEIGHT_MEDIUM
+  if m3.segment(m3.tr(rtl, "عريض", "Bold"), font_wt == m3.WEIGHT_BOLD): font_wt = m3.WEIGHT_BOLD
+  m3.end_segmented_bar()
 
-  ui.begin_row(gap: 8.0)
-  if ui.filled_btn(t("النافذة الشفافة", "Transparent Activity"), flex: 1.3, icon_cp: ui.IC_LAYERS):
-    ui.open_overlay()
-  if ui.tonal_btn(t("كل المهام", "All Tasks"), flex: 0.9):
-    tab = 1
-  ui.end()
-  ui.end()
+  m3.begin_wrap(gap: 8.0)
+  if m3.chip(m3.tr(rtl, "عادي", "None"), font_dec == m3.DECOR_NONE): font_dec = m3.DECOR_NONE
+  if m3.chip(m3.tr(rtl, "تسطير سفلي", "Underline"), font_dec == m3.DECOR_UNDERLINE): font_dec = m3.DECOR_UNDERLINE
+  if m3.chip(m3.tr(rtl, "خط بالوسط", "Strike"), font_dec == m3.DECOR_LINE_THROUGH): font_dec = m3.DECOR_LINE_THROUGH
+  m3.end()
+  m3.end()
 
-# =========================================================================
-# 4. Separate Transparent Activity UI (SURFACE_OVERLAY — Live Synced!)
-# =========================================================================
-build_overlay() -> void:
-  compact = ui.is_compact()
-  mt = ui.theme_t()
-  ok_fg = ui.color_lerp(ui.rgb(14, 124, 78), ui.rgb(52, 211, 153), mt)
-  warn_fg = ui.color_lerp(ui.rgb(168, 104, 8), ui.rgb(248, 204, 92), mt)
-  max_w = if compact: (ui.viewport_w() - 20.0) else: 580.0
-  glass = ui.style(border_color: ui.rgba(56, 189, 248, 136), border_width: 1.6, radius: 26.0, shadow_blur: 28.0)
+build_widgets_tab() -> void:
+  m3.begin_filled_card(padding: 16.0, gap: 10.0)
+  m3.title(m3.tr(rtl, "مكونات Material Design 3", "Material Design 3 Widgets"))
+  if m3.switch_tile(m3.tr(rtl, "تزامن فوري مع النافذة الشفافة", "Live Overlay Sync"), sw_sync, subtitle: m3.tr(rtl, "تحديث فوري مشترك بين الأنشطة", "Shared reactive state across activities")):
+    sw_sync = not sw_sync
+  if m3.switch_tile(m3.tr(rtl, "حركة نابضية للثيم", "Spring Theme Morph"), sw_motion):
+    sw_motion = not sw_motion
+  m3.divider()
 
-  if ui.begin_sheet(rtl: is_rtl, dark: is_dark, max_w: max_w, padding: 18.0, gap: 11.0, box: glass):
-    ui.close_overlay()
+  if m3.radio_tile(m3.tr(rtl, "بطاقات مرتفعة (Elevated)", "Elevated Cards"), card_mode == 0): card_mode = 0
+  if m3.radio_tile(m3.tr(rtl, "بطاقات بإطار (Outlined)", "Outlined Cards"), card_mode == 1): card_mode = 1
+  m3.divider()
 
-  ui.begin_row(gap: 8.0)
-  ui.icon(ui.IC_LAYERS, size: 20.0, color: ui.rgb(56, 208, 234))
-  ui.label(t("النافذة الشفافة الحية", "Live Transparent Activity"), size: 18.5, weight: ui.WEIGHT_BOLD)
-  ui.expand()
-  ui.pill(t("تزامن: {sync_count}", "Syncs: {sync_count}"), bg: ui.rgba(46, 204, 113, 34), fg: ok_fg)
-  ui.end()
-  ui.label(t("نافذة Activity منفصلة شفافة فوق التطبيق — الشاشة الخلفية تبقى حية وتتحدّث فورياً مع كل نقرة!",
-             "Separate translucent Activity — the main screen behind stays live at 60 FPS and updates instantaneously!"),
-           size: 13.0, muted: true, line_height: 1.42)
-  ui.line()
+  if m3.checkbox_tile(m3.tr(rtl, "اختبار خط تجوّل النقي 100%", "Pure OpenType Tajawal Verified"), tasks[0]): tasks[0] = not tasks[0]
+  if m3.checkbox_tile(m3.tr(rtl, "احتكار السحب في النوافذ المنبثقة", "Exclusive Modal Drag Monopoly"), tasks[1]): tasks[1] = not tasks[1]
+  m3.divider()
 
-  goal_int = (goal_min + 0.5) to int
-  ui.begin_wrap(gap: 8.0, run_gap: 6.0)
-  ui.pill(mmss(timer_sec), bg: ui.rgba(235, 177, 46, 34), fg: warn_fg, icon_cp: ui.IC_CLOCK)
-  ui.pill(t("المهام: {done_count()}/5", "Tasks: {done_count()}/5"), icon_cp: ui.IC_CHECK)
-  ui.pill(t("الهدف: {goal_int} د", "Goal: {goal_int}m"), icon_cp: ui.IC_STAR)
-  ui.end()
+  if m3.list_tile(m3.tr(rtl, "فتح مربع حوار (AlertDialog)", "Open M3 AlertDialog"), subtitle: m3.tr(rtl, "يحتكر اللمس والسحب بالكامل دون تحريك الخلفية", "Monopolizes touch & scroll above backdrop"), icon_cp: m3.IC_INFO):
+    show_dialog = true
+  if m3.list_tile(m3.tr(rtl, "فتح لوحة سفلية (ModalBottomSheet)", "Open ModalBottomSheet"), subtitle: m3.tr(rtl, "اسحب للأسفل للإغلاق مع عزل تام للخلفية", "Drag down to dismiss with full scroll isolation"), icon_cp: m3.IC_LAYERS):
+    show_sheet = true
+  if m3.list_tile(m3.tr(rtl, "إظهار إشعار Material 3 SnackBar", "Show Material 3 SnackBar"), subtitle: m3.tr(rtl, "شريط بلون عكسي مع زر إجراء (تراجع)", "Inverse-surface floating bar with Undo action"), icon_cp: m3.IC_BELL):
+    m3.show_snackbar(m3.tr(rtl, "تم حفظ التغييرات في براق", "Changes saved in Buraq"), action_label: m3.tr(rtl, "تراجع", "Undo"))
+  m3.end()
 
-  if ui.check_tile(task_title(0), tasks[0]):
-    tasks[0] = not tasks[0]
-    bump()
-  if ui.check_tile(task_title(2), tasks[2]):
-    tasks[2] = not tasks[2]
-    bump()
-  ui.line()
-
-  ui.begin_row(gap: 8.0)
-  if ui.filled_btn(if timer_on: t("إيقاف", "Pause") else: t("تشغيل", "Start"), flex: 1.0, icon_cp: if timer_on: ui.IC_PAUSE else: ui.IC_PLAY):
-    timer_on = not timer_on
-    bump()
-  if ui.tonal_btn(if is_dark: t("فاتح", "Light") else: t("داكن", "Dark"), flex: 1.0, icon_cp: if is_dark: ui.IC_SUN else: ui.IC_MOON):
-    is_dark = not is_dark
-    bump()
-  if ui.icon_btn(ui.IC_GLOBE, size: 44.0):
-    is_rtl = not is_rtl
-    bump()
-  ui.end()
-
-  if ui.elevated_btn(t("إغلاق النافذة الشفافة", "Close Transparent Activity"), icon_cp: ui.IC_CLOSE):
-    ui.close_overlay()
-  ui.end()
-
-# =========================================================================
-# 5. Primary Responsive Scaffold (Phone, Tablet & Desktop)
-# =========================================================================
 build() -> void:
-  if ui.is_overlay():
+  if m3.is_overlay():
     build_overlay()
     return
+  if m3.snackbar_action_pressed() and not m3.text_is_empty(2):
+    m3.set_text(1, m3.text_value(2))
+    m3.clear_text(2)
 
-  compact = ui.is_compact()
-  mt = ui.theme_t()
-  ui.begin_scaffold(rtl: is_rtl, dark: is_dark, padding: if compact: 12.0 else: 18.0, gap: if compact: 10.0 else: 14.0)
+  m3.begin_scaffold(rtl: rtl, dark: dark)
+  m3.begin_app_bar()
+  m3.avatar(icon_cp: m3.IC_BOLT, size: 38.0, online: true)
+  m3.begin_col(gap: 0.0, flex: 1.0)
+  m3.title(m3.tr(rtl, "براق نبض", "Buraq Pulse"))
+  m3.caption("Material Design 3 • Pure Quds")
+  m3.end()
+  if m3.icon_button(if dark: m3.IC_SUN else: m3.IC_MOON, tonal: true): dark = not dark
+  if m3.tonal_button(if rtl: "EN" else: "عربي", icon_cp: m3.IC_GLOBE): rtl = not rtl
+  m3.end_app_bar()
 
-  # Adaptive AppBar with CircleAvatar + Crisp Vector IconButtons
-  ui.begin_card(padding: if compact: 11.0 else: 14.0, gap: 10.0, radius: 18.0)
-  ui.begin_row(gap: 10.0)
-  ui.avatar(icon_cp: ui.IC_BOLT, size: if compact: 38.0 else: 42.0, bg: ui.color_lerp(ui.rgb(11, 134, 164), ui.rgb(20, 174, 204), mt), online: true)
-  ui.begin_col(gap: 1.0, flex: 1.0)
-  ui.label(t("براق نبض", "Buraq Pulse"), size: if compact: 19.0 else: 21.0, weight: ui.WEIGHT_BOLD)
-  if not compact:
-    ui.label(t("إطار واجهات GPU نقي بلغة قدس • خط تجوّل True-SDF", "Pure-Quds GPU UI Framework • True-SDF Tajawal"), size: 12.5, muted: true)
-  ui.end()
-  if ui.icon_btn(if is_dark: ui.IC_SUN else: ui.IC_MOON, size: 40.0):
-    is_dark = not is_dark
-    bump()
-  if ui.tonal_btn(if is_rtl: "EN" else: "عربي", icon_cp: ui.IC_GLOBE):
-    is_rtl = not is_rtl
-    bump()
-  ui.end()
+  m3.begin_scroll(slot: tab)
+  if tab == 0: build_home_tab()
+  else if tab == 1: build_typography_tab()
+  else: build_widgets_tab()
+  m3.end()
 
-  if not compact:
-    ui.begin_row(gap: 8.0)
-    if ui.filter_chip(t("الرئيسية", "Dashboard"), tab == 0, icon_cp: ui.IC_HOME): tab = 0
-    if ui.filter_chip(t("المهام ({done_count()}/5)", "Tasks ({done_count()}/5)"), tab == 1, icon_cp: ui.IC_TASKS): tab = 1
-    if ui.filter_chip(t("المكونات والتخصيص", "Widgets & Style"), tab == 2, icon_cp: ui.IC_PALETTE): tab = 2
-    ui.expand()
-    if ui.elevated_btn(t("النافذة الشفافة", "Transparent Activity"), icon_cp: ui.IC_LAYERS):
-      ui.open_overlay()
-    ui.end()
-  ui.end()
+  m3.begin_nav_bar()
+  if m3.nav_destination(m3.tr(rtl, "الرئيسية", "Home"), tab == 0, m3.IC_HOME): tab = 0
+  if m3.nav_destination(m3.tr(rtl, "الخطوط", "Fonts"), tab == 1, m3.IC_SPARKLE): tab = 1
+  if m3.nav_destination(m3.tr(rtl, "المكونات", "Widgets"), tab == 2, m3.IC_PALETTE, badge_dot: true): tab = 2
+  if m3.nav_destination(m3.tr(rtl, "الشفافة", "Overlay"), m3.overlay_is_open(), m3.IC_LAYERS): m3.open_overlay()
+  m3.end_nav_bar()
 
-  # Inertial + Elastic Scrollable Content
-  ui.begin_scroll(padding: 2.0, gap: 14.0, flex: 1.0, slot: tab)
-  if tab == 0:
-    if ui.is_expanded():
-      ui.begin_row(gap: 16.0)
-      focus_card(1.1)
-      tasks_card(1.0)
-      ui.end()
-    else:
-      focus_card(0.0)
-      tasks_card(0.0)
+  m3.end_body()
 
-  else if tab == 1:
-    ui.begin_card(padding: 18.0, gap: 11.0, radius: 22.0)
-    ui.label(t("قائمة المهام المتزامنة ({done_count()}/5)", "Synced Tasks ({done_count()}/5)"), size: 19.0, weight: ui.WEIGHT_BOLD)
-    ui.begin_wrap(gap: 8.0, run_gap: 8.0)
-    if ui.filter_chip(t("الكل", "All"), filter == 0): filter = 0
-    if ui.filter_chip(t("النشطة", "Active"), filter == 1): filter = 1
-    if ui.filter_chip(t("المكتملة", "Done"), filter == 2): filter = 2
-    ui.end()
-    ui.progress((done_count() to double) / 5.0, color: ui.rgb(34, 184, 207), color2: ui.rgb(46, 204, 113), slot: 3)
-    ui.line()
-    for i in 0..<5:
-      if filter == 0 or (filter == 1 and not tasks[i]) or (filter == 2 and tasks[i]):
-        if ui.check_tile(task_title(i), tasks[i]):
-          tasks[i] = not tasks[i]
-          bump()
-    if ui.filled_btn(t("اختبار التزامن في النافذة الشفافة", "Test Live Overlay Sync"), icon_cp: ui.IC_LAYERS):
-      ui.open_overlay()
-    ui.end()
+  if show_dialog:
+    if m3.begin_alert_dialog(): show_dialog = false
+    m3.begin_row(gap: 8.0)
+    m3.icon(m3.IC_SPARKLE, primary: true)
+    m3.title(m3.tr(rtl, "حوار Material 3", "Material 3 Dialog"))
+    m3.end()
+    m3.body(m3.tr(rtl, "هذه النافذة المنبثقة تحتكر اللمس والسحب بالكامل، فلا تتحرك القائمة خلفها أبداً عند السحب.", "This modal dialog completely isolates touch and drag events so the scroll list behind never moves."), muted: true)
+    m3.begin_row(gap: 8.0, main_align: m3.MAIN_END)
+    if m3.text_button(m3.tr(rtl, "إلغاء", "Cancel")): show_dialog = false
+    if m3.filled_button(m3.tr(rtl, "حسناً", "Done"), icon_cp: m3.IC_CHECK): show_dialog = false
+    m3.end()
+    m3.end()
 
-  else:
-    # Full Widget Catalog & Customization Tab (ListTile, Radio, Switch, Grid, Dialog, SnackBar!)
-    ui.begin_card(padding: 18.0, gap: 12.0, radius: 22.0)
-    ui.label(t("المكونات والتخصيص الكامل", "Widget Kit & Theme Morph"), size: 19.0, weight: ui.WEIGHT_BOLD)
-    ui.begin_wrap(gap: 8.0, run_gap: 6.0)
-    ui.pill("Tajawal True-SDF", icon_cp: ui.IC_SPARKLE)
-    ui.pill(t("التزامن: {sync_count}", "Syncs: {sync_count}"), icon_cp: ui.IC_SWAP)
-    ui.end()
-    ui.line()
+  if show_sheet:
+    if m3.begin_modal_bottom_sheet(): show_sheet = false
+    m3.title(m3.tr(rtl, "لوحة سفلية (ModalBottomSheet)", "Material 3 ModalBottomSheet"))
+    m3.body(m3.tr(rtl, "اسحب اللوحة للأسفل لإغلاقها — السحب معزول تماماً عن الشاشة الخلفية.", "Drag down to dismiss — scrolling underneath is completely blocked."), muted: true)
+    m3.divider()
+    if m3.tonal_button(m3.tr(rtl, "إظهار SnackBar", "Trigger SnackBar"), icon_cp: m3.IC_BELL):
+      show_sheet = false
+      m3.show_snackbar(m3.tr(rtl, "تم التنفيذ من اللوحة السفلية", "Triggered from ModalBottomSheet"), action_label: m3.tr(rtl, "حسناً", "OK"))
+    if m3.outlined_button(m3.tr(rtl, "إغلاق اللوحة", "Dismiss Sheet"), icon_cp: m3.IC_CLOSE):
+      show_sheet = false
+    m3.end()
 
-    if ui.switch_tile(t("تزامن حي ومباشر بين النوافذ", "Live Multi-Activity Sync"), sw_sync, subtitle: t("تبقى الشاشة الخلفية تعمل بسلاسة خلف النافذة الشفافة", "Background activity stays live at 60 FPS behind overlay")):
-      sw_sync = not sw_sync
-    if ui.switch_tile(t("حركة انتقال نابضية للثيم", "Spring Dark/Light Morph"), sw_motion):
-      sw_motion = not sw_motion
+  m3.end()
 
-    ui.line()
-    ui.label(t("نمط البطاقات (RadioListTile):", "Card Preset (RadioListTile):"), size: 14.5, weight: ui.WEIGHT_BOLD)
-    if ui.radio_tile(t("تدرّج أزرق سماوي حديث", "Modern Azure Gradient"), preset == 0): preset = 0
-    if ui.radio_tile(t("إطار حاد وهادئ", "Minimal Crisp Outline"), preset == 1): preset = 1
-
-    ui.line()
-    if ui.list_tile(t("فتح مربع حوار تفاعلي (AlertDialog)", "Open Modal AlertDialog"), subtitle: t("يعرض مكون الحوار المتمركز فوق المكدّس", "Demonstrates centered Stack modal dialog"), icon_cp: ui.IC_INFO):
-      show_dlg = true
-    if ui.list_tile(t("إظهار إشعار عائم (SnackBar)", "Show Floating SnackBar"), subtitle: t("شريط إشعار مؤقت يختفي تلقائياً", "Auto-dismissing floating toast bar"), icon_cp: ui.IC_BELL):
-      notify()
-    ui.end()
-  ui.end()
-
-  # Adaptive Mobile Bottom NavigationBar vs Desktop Status Bar
-  if compact:
-    ui.begin_card(padding: 6.0, gap: 0.0, radius: 20.0)
-    ui.begin_row(gap: 4.0)
-    if ui.nav_tab(t("الرئيسية", "Home"), tab == 0, icon_cp: ui.IC_HOME): tab = 0
-    if ui.nav_tab(t("المهام", "Tasks"), tab == 1, icon_cp: ui.IC_TASKS, badge_dot: done_count() < 5): tab = 1
-    if ui.nav_tab(t("الشفافة", "Overlay"), ui.overlay_is_open(), icon_cp: ui.IC_LAYERS): ui.open_overlay()
-    if ui.nav_tab(t("المكونات", "Widgets"), tab == 2, icon_cp: ui.IC_PALETTE): tab = 2
-    ui.end()
-    ui.end()
-  else:
-    ui.begin_row(gap: 10.0)
-    ui.label(t("الأسطح: {ui.surface_count()} • التزامن: {sync_count} • خط تجوّل True-SDF • التفاف نصي تلقائي",
-               "Surfaces: {ui.surface_count()} • Syncs: {sync_count} • True-SDF Tajawal • Auto Word-Wrap"), size: 13.0, muted: true)
-    ui.expand()
-    ui.label(t("براق v0.5 • قدس النقية", "Buraq v0.5 • 100% Pure Quds"), size: 13.0, muted: true)
-    ui.end()
-
-  # End Scaffold SafeArea Body -> Stack Overlay Layer (SnackBar & AlertDialog!)
-  ui.end_scaffold_body()
-
-  if show_snack:
-    if ui.snack_bar(t("تم تحديث الحالة ومزامنتها فوراً!", "State updated & synced instantaneously!"), icon_cp: ui.IC_CHECK):
-      show_snack = false
-
-  if show_dlg:
-    if ui.begin_dialog(max_w: 380.0):
-      show_dlg = false
-    ui.begin_row(gap: 8.0)
-    ui.icon(ui.IC_SPARKLE, size: 22.0, color: ui.rgb(56, 208, 234))
-    ui.label(t("حول إطار براق v0.5", "About Buraq v0.5"), size: 19.0, weight: ui.WEIGHT_BOLD)
-    ui.end()
-    ui.label(t("إطار واجهات GPU متعدد المنصات مكتوب 100% بلغة قدس مع خط تجوّل True-SDF و32 أيقونة متجهية والتفاف نصي وتزامن حي بين الـ Activities.",
-               "100% pure-Quds GPU UI framework featuring True-SDF Tajawal typography, 32 vector icons, multi-line word wrapping & live Multi-Activity sync."),
-             size: 14.0, muted: true, line_height: 1.45)
-    ui.begin_row(gap: 8.0, main_align: ui.MAIN_END)
-    if ui.filled_btn(t("حسناً", "Got it"), icon_cp: ui.IC_CHECK):
-      show_dlg = false
-    ui.end()
-    ui.end()
-
-  ui.end()
-
-# =========================================================================
-# 6. Entry Point (Just 6 lines!)
-# =========================================================================
 @export("buraq_entry")
 public buraq_entry() -> void:
-  ui.set_overlay_activity("org.quds.buraq.pulse.OverlayActivity")
-  is_rtl = ui.env_int("BURAQ_RTL", 1) == 1
-  is_dark = ui.env_int("BURAQ_DARK", 1) == 1
-  tab = ui.env_int("BURAQ_PAGE", 0)
+  m3.set_overlay_activity("org.quds.buraq.pulse.OverlayActivity")
+  m3.set_text(0, "أهلاً بك في براق Material 3!")
+  m3.set_text(1, "مرحباً من براق Material 3 — يدعم العربية والإنجليزية وقائمة السياق!")
   unsafe:
-    ui.app_run("Buraq Pulse • براق نبض", on_build: fn_ptr(build), on_tick: fn_ptr(tick))
+    m3.run("Buraq Pulse • براق نبض", on_build: fn_ptr(build), on_tick: fn_ptr(tick))
 
 main():
   buraq_entry()
