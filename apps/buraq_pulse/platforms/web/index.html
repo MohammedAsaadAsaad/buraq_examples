@@ -45,7 +45,9 @@
       if (!gl) { hud.textContent = 'WebGL 2.0 unsupported'; return; }
 
       let mem = null, prog = null, vao = null, vbo = null, atlasTex = null;
-      let uViewport = null, uAtlas = null;
+      let uViewport = null, uAtlas = null, uImage = null;
+      const imgTex = new Array(8).fill(null);
+      let boundImg = 0;
       const decoder = new TextDecoder('utf-8');
       const readStr = (ptr, len) => decoder.decode(new Uint8Array(mem.buffer, ptr, len));
 
@@ -78,6 +80,7 @@
           if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return 0;
           uViewport = gl.getUniformLocation(prog, 'uViewport');
           uAtlas = gl.getUniformLocation(prog, 'uAtlas');
+          uImage = gl.getUniformLocation(prog, 'uImage');
 
           vao = gl.createVertexArray();
           gl.bindVertexArray(vao);
@@ -91,13 +94,15 @@
           gl.bindVertexArray(null);
 
           atlasTex = gl.createTexture();
+          gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, atlasTex);
           gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, atlasW, atlasH, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(mem.buffer, atlasPtr, atlasW * atlasH));
+          gl.generateMipmap(gl.TEXTURE_2D);
           gl.enable(gl.BLEND);
           gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
           return 1;
@@ -113,6 +118,20 @@
           gl.scissor(x, fbH - (y + h), w, h);
         },
         buraq_wgl_clear_scissor() { gl.disable(gl.SCISSOR_TEST); },
+        buraq_wgl_upload_image(slot, rgbaPtr, w, h) {
+          const idx = slot & 7;
+          if (!imgTex[idx]) imgTex[idx] = gl.createTexture();
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, imgTex[idx]);
+          gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(mem.buffer, rgbaPtr, w * h * 4));
+          gl.generateMipmap(gl.TEXTURE_2D);
+        },
+        buraq_wgl_bind_image(slot) { boundImg = slot & 7; },
         buraq_wgl_draw_instances(dataPtr, count, logW, logH) {
           if (count <= 0 || !prog) return;
           gl.useProgram(prog);
@@ -120,6 +139,11 @@
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, atlasTex);
           gl.uniform1i(uAtlas, 0);
+          if (uImage !== null) {
+            gl.activeTexture(gl.TEXTURE1);
+            gl.bindTexture(gl.TEXTURE_2D, imgTex[boundImg]);
+            gl.uniform1i(uImage, 1);
+          }
           gl.bindVertexArray(vao);
           gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
           gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mem.buffer, dataPtr, count * 20), gl.DYNAMIC_DRAW);

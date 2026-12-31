@@ -3,6 +3,10 @@
 # Scaffold • AppBar • Avatar • Circular & Linear Progress • Slider • Radio • Switch • ListTile • FAB • Dialog • SnackBar
 
 use buraq as ui
+use buraq_assets as assets
+
+# Compile-time embedded visual asset (.bimg -> decoded in pure Quds -> uploaded once to GPU)
+const HERO_BANNER = embed_bytes("../assets/buraq_hero.bimg")
 
 # =========================================================================
 # 1. Shared App State (Real-Time Zero-Latency Sync Across Main & Overlay!)
@@ -50,8 +54,8 @@ notify() -> void:
   snack_ttl = 3.5
 
 task_title(i: int) -> String:
-  if i == 0: return t("خط تجوّل (Tajawal) بنظام True-SDF فائق النعومة", "True-SDF Tajawal Typography & Vector Icons")
-  if i == 1: return t("اتجاه BiDi دقيق للأرقام والنصوص المختلطة", "Unicode UAX #9 BiDi for Mixed RTL/LTR")
+  if i == 0: return t("خط تجوّل (Tajawal) نقي بالكامل عبر OpenType GSUB", "100% Pure OpenType Tajawal Typography")
+  if i == 1: return t("نظام أصول مدمج (buraq_assets) للصور والملفات", "Built-in Embedded Assets (buraq_assets)")
   if i == 2: return t("تزامن حي ومباشر مع النافذة الشفافة المنفصلة", "Live Real-Time Sync with Transparent Activity")
   if i == 3: return t("التفاف تلقائي متعدد الأسطر وتمرير مرن بالقصور", "Multi-Line Word Wrapping & Inertial Scroll")
   return t("مجموعة مكونات متكاملة قابلة للتخصيص بالكامل", "Complete 100% Customizable Widget Catalog")
@@ -69,7 +73,7 @@ tick(dt: f32) -> void:
     if snack_ttl <= 0.0: show_snack = false
 
 # =========================================================================
-# 3. Dashboard Cards (Showcasing True-SDF Icons, CircularProgress & Slider!)
+# 3. Dashboard Cards (Embedded GPU Image Asset + Icons + CircularProgress!)
 # =========================================================================
 focus_card(flex_v: double) -> void:
   compact = ui.is_compact()
@@ -93,6 +97,10 @@ focus_card(flex_v: double) -> void:
   ratio = 0.18 + (((1500 - timer_sec) to double) / 1500.0) * 0.82
   pct = (ratio * 100.0 + 0.5) to int
 
+  # Upload embedded .bimg artwork once per GPU context (zero allocation!)
+  unsafe:
+    assets.ensure_image(0, HERO_BANNER.asPtr() to Ptr<u8>, HERO_BANNER.length)
+
   ui.begin_card(padding: if compact: 15.0 else: 20.0, gap: 11.0, flex: flex_v, box: hero_style)
   ui.begin_row(gap: 8.0)
   ui.icon(ui.IC_CLOCK, size: 20.0, color: ui.color_lerp(ui.rgb(11, 134, 164), ui.rgb(56, 208, 234), mt))
@@ -102,7 +110,9 @@ focus_card(flex_v: double) -> void:
           bg: if timer_on: ui.rgba(16, 185, 129, 34) else: ui.rgba(235, 177, 46, 34),
           fg: if timer_on: ok_fg else: warn_fg)
   ui.end()
-  ui.line()
+
+  # Crisp GPU-Rendered Embedded Image Asset with SDF Rounded Corners!
+  ui.image(0, height: if compact: 94.0 else: 108.0, radius: 14.0, border_width: 1.0)
 
   # Timer + CircularProgressIndicator Ring
   ui.begin_row(gap: 14.0)

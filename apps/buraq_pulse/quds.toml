@@ -6,3 +6,4 @@ description = "Buraq Pulse — Complete Multi-Activity Cross-Platform Productivi
 
 [dependencies]
 buraq = { path = "../../../buraq/packages/buraq" }
+buraq_assets = { path = "../../../buraq/packages/buraq_assets" }
