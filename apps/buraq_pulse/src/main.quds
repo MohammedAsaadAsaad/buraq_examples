@@ -30,6 +30,7 @@ class AppStore extends fnd.ChangeNotifier implements fnd.Listenable:
   var task0: bool = true
   var task1: bool = true
   var task2: bool = false
+  var radio_choice: int = 0
   var show_dialog: bool = false
   var synced_note: String = "تزامن فوري عبر 3 نوافذ مستقلة بمعمارية Widget → Element → RenderObject!"
   var prev_note: String = ""
@@ -157,14 +158,14 @@ class EditorTab extends w.StatelessWidget implements w.Widget:
             multiline: true,
             min_height: 136.0
           ),
-          w.Row(
+          w.Wrap(
             children: [
-              w.Expanded(child: m3.FilledButton(
+              m3.FilledButton(
                 label: ctx.tr("مزامنة للنوافذ", "Sync Windows"),
                 icon_cp: w.IC_SEND,
                 compact: true,
                 on_pressed: capture(st, ctx) () -> void => st.publish_note(ctx)
-              )),
+              ),
               m3.TonalButton(
                 label: ctx.tr("تحديد الكل", "Select All"),
                 icon_cp: w.IC_CHECK,
@@ -172,13 +173,14 @@ class EditorTab extends w.StatelessWidget implements w.Widget:
                 on_pressed: capture(ed) () -> void => do_select_and_menu(ed)
               ),
               m3.OutlinedButton(
-                label: ctx.tr("سطر", "Line"),
+                label: ctx.tr("سطر جديد", "New Line"),
                 icon_cp: w.IC_PLUS,
                 compact: true,
                 on_pressed: capture(ed) () -> void => ed.insert_newline()
               )
             ],
-            spacing: 8.0
+            spacing: 8.0,
+            run_spacing: 8.0
           )
         ],
         spacing: 12.0
@@ -404,7 +406,11 @@ class WidgetsTab extends w.StatelessWidget implements w.Widget:
                   m3.Divider(),
                   m3.CheckboxTile(title: ctx.tr("شجرة Widget → Element → RenderObject", "3-Tree Widget -> Element -> RenderObject"), checked: st.task0, on_toggle: capture(st) () -> void => toggle_task(st, 0)),
                   m3.CheckboxTile(title: ctx.tr("100% لغة قدس صافية بدون أي سطر C", "100% Pure Quds — Zero C/H files"), checked: st.task1, on_toggle: capture(st) () -> void => toggle_task(st, 1)),
-                  m3.CheckboxTile(title: ctx.tr("دعم العربية والخطوط المفتوحة بالكامل", "Full OpenType Arabic & BiDi"), checked: st.task2, on_toggle: capture(st) () -> void => toggle_task(st, 2))
+                  m3.CheckboxTile(title: ctx.tr("دعم العربية والخطوط المفتوحة بالكامل", "Full OpenType Arabic & BiDi"), checked: st.task2, on_toggle: capture(st) () -> void => toggle_task(st, 2)),
+                  m3.Divider(),
+                  m3.RadioTile(title: ctx.tr("حركة Material 3 الناعمة (60 FPS)", "Smooth Material 3 Motion (60 FPS)"), selected: st.radio_choice == 0, on_select: capture(st) () -> void => set_radio(st, 0)),
+                  m3.RadioTile(title: ctx.tr("تخطيط BoxConstraints أحادي التمرير", "Single-Pass BoxConstraints Layout"), selected: st.radio_choice == 1, on_select: capture(st) () -> void => set_radio(st, 1)),
+                  m3.RadioTile(title: ctx.tr("تعدد النوافذ الشفافة المقصوصة", "Zero-Dim Cut-Out Multi-Window"), selected: st.radio_choice == 2, on_select: capture(st) () -> void => set_radio(st, 2))
                 ],
                 spacing: 4.0
               )
@@ -431,6 +437,10 @@ toggle_task(st: AppStore, idx: int) -> void:
   if idx == 0: st.task0 = not st.task0
   else if idx == 1: st.task1 = not st.task1
   else: st.task2 = not st.task2
+  st.notify_listeners()
+
+set_radio(st: AppStore, idx: int) -> void:
+  st.radio_choice = idx
   st.notify_listeners()
 
 # =========================================================================
@@ -548,20 +558,20 @@ class BuraqPulseState extends w.StateBase implements w.State:
   var widgets_scroll: rend.ScrollController = w.scroll_controller()
 
   init_state() -> void:
-    if store.hero_slot < 0:
-      unsafe:
-        assets.ensure_image(0, HERO_IMG.asPtr() to Ptr<u8>, HERO_IMG.length)
-      store.hero_slot = 0
+    store.hero_slot = 0
 
   build(ctx: w.BuildContext) -> w.Widget?:
     st = store
     c = ctx.colors()
+    unsafe:
+      assets.ensure_image(0, HERO_IMG.asPtr() to Ptr<u8>, HERO_IMG.length)
 
-    var body: w.Widget = EditorTab(store: st, scroll_ctrl: editor_scroll)
+    var tab_body: w.Widget = EditorTab(store: st, scroll_ctrl: editor_scroll)
     if st.tab == 1:
-      body = VirtualListTab(store: st)
+      tab_body = VirtualListTab(store: st)
     else if st.tab == 2:
-      body = WidgetsTab(store: st, scroll_ctrl: widgets_scroll)
+      tab_body = WidgetsTab(store: st, scroll_ctrl: widgets_scroll)
+    body = w.AnimatedTabSwitcher(tab_id: st.tab, child: tab_body)
 
     var modal: w.Widget? = missing
     if st.show_dialog:
