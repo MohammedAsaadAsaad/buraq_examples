@@ -10,7 +10,7 @@ use buraq_widgets as w
 use buraq_m3 as m3
 use buraq_assets as assets
 
-const HERO_IMG = embed_bytes("../assets/buraq_hero.bimg")
+const HERO_IMG = embed_bytes("assets/buraq_hero.bimg")
 
 # =========================================================================
 # 1. Shared Reactive Model (ChangeNotifier synced live across all 3 Windows!)
